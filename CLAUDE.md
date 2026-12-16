@@ -20,7 +20,7 @@ of high-quality work over a lot of low-quality work.
 - **Log decisions.** When Jensen decides something, add it to DECISIONS.md
   (date, decision, why, alternatives) in the same PR.
 - **Keep it simple.** Explain plainly and briefly. Prefer the simplest code
-  that is correct and easy to defend in an interview.
+  that is correct and easy to review.
 - **Keep scope small.** Don't add features, abstractions or dependencies that
   the design doc doesn't call for. Flag ideas instead of building them.
 - **Production quality.** Type hints, clear names, error handling at
@@ -38,4 +38,9 @@ of high-quality work over a lot of low-quality work.
 - `data/boundaries/` extracted boundary GeoJSON and its license
 - `docs/` design doc
 
-Commands will be added here once tooling is decided.
+## Tooling
+
+- Python: uv (packages, lockfile, running), Ruff (lint and format), pytest.
+- Other tooling is still open; see design doc §11.
+
+Exact commands will be added once the Python project is set up.
