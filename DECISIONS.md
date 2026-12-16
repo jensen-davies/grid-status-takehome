@@ -105,3 +105,15 @@ Format: date, decision, why, alternatives.
 
 - **Why:** Reviewable history, like working on a real team. I review each PR
   and pull it into my local clone.
+
+### 2026-12-16 · uv, Ruff and pytest for Python tooling
+
+- **Decision:** uv for packages and the lockfile, Ruff for linting and
+  formatting, pytest for tests.
+- **Why:** All three are in Grid Status's stack, they're fast, and I already
+  know uv. Ruff replaces several tools with one.
+- **Alternatives:** pip + requirements.txt (no lockfile by default);
+  Flake8 + Black + isort (three tools for what Ruff does); `unittest`
+  (built in, more boilerplate).
+- **Still open:** type checker (Pyright vs. MyPy), map library, frontend
+  libraries, CI.

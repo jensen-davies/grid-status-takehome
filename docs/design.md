@@ -183,19 +183,26 @@ Subregion shapes need another source (not in Electricity Maps).
 - Structured logs from ingest (rows per page, dropped rows per BA, retries).
 - Sentry is a stretch goal.
 
-## 11. Proposed tooling (not decided)
+## 11. Tooling
 
-Proposals to match Grid Status's stack. Each needs Jensen's call; once
-decided, it moves to DECISIONS.md and the table in §3.
+**Decided** (see DECISIONS.md):
+
+| Area | Choice | Why | Trade-off / alternative |
+|---|---|---|---|
+| Python packaging | uv | Fast, lockfile, in their stack; already familiar | pip + requirements.txt has no lock by default |
+| Python lint/format | Ruff | One fast tool for both; in their stack | Flake8 + Black + isort: three tools for the same job |
+| Python tests | pytest | Standard; fixtures make recorded EIA responses easy | `unittest` is built in but more boilerplate |
+
+**Proposed, not decided.** Once decided, each moves to the table above and
+DECISIONS.md.
 
 | Area | Proposal | Why | Trade-off / alternative |
 |---|---|---|---|
-| Python packaging | uv | Fast, lockfile, in their stack | pip + requirements.txt is more familiar but no lock by default |
-| Python quality | Ruff (lint + format), Pyright, pytest | Standard, fast, in their stack | MyPy instead of Pyright (slower, also in their stack); Bandit/SQLFluff skipped for scope |
+| Python type checking | Pyright | Fast, strict, in their stack | MyPy (slower, also in their stack); Bandit/SQLFluff skipped for scope |
 | HTTP client | `requests` | Same as their scrapers; simple | `httpx` adds async, which a sequential paginated job doesn't need |
 | Map | ECharts `map` series with our GeoJSON | In their stack; no token; handles ~60 shapes, tooltips, color scale | Mapbox GL (in their stack, basemap, but needs a token); MapLibre GL (Mapbox-compatible, no token, more setup) |
 | UI kit | Mantine (slider, layout) | In their stack; ready-made slider | Plain CSS is less to learn but more to build |
 | Data fetching | TanStack Query | In their stack; caching per year for free | `fetch` + `useEffect` is fewer deps but handles caching and errors by hand |
 | TS quality | ESLint, Prettier, `tsc`, Vitest | Standard Vite setup, in their stack | React Testing Library only if a component has real logic |
 | CI | GitHub Actions: lint, type check, tests on each PR | Shows the PRs are checked, not just reviewed | A few minutes of setup |
-| Skipped for scope | React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Mention as next steps in the interview |
+| Skipped for scope | React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Natural next steps if the project grows |
