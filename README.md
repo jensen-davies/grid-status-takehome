@@ -6,12 +6,23 @@ Built as a takehome exercise.
 
 ## Status
 
-Design stage. See the [design doc](docs/design.md) for scope, architecture,
+Scaffolding. See the [design doc](docs/design.md) for scope, architecture,
 decisions and open questions. No application code yet.
 
 - [DECISIONS.md](DECISIONS.md): log of major decisions, with alternatives
 - [AI_USAGE.md](AI_USAGE.md): how AI tools were used
 - [CLAUDE.md](CLAUDE.md): working rules for AI tools in this repo
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/) and Docker.
+
+```sh
+uv sync                    # install Python packages and dev tools
+cp .env.example .env       # then set a ClickHouse password
+docker compose up -d       # start ClickHouse on localhost:8123
+uv run ruff check .        # lint
+```
 
 ## Data sources and attribution
 

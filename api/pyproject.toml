@@ -1,0 +1,18 @@
+[project]
+name = "api"
+version = "0.1.0"
+description = "JSON API serving baseload by region and year from ClickHouse."
+requires-python = ">=3.13"
+dependencies = [
+    "clickhouse-connect>=1.14",
+    "fastapi>=0.168",
+    "uvicorn>=0.58",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""
