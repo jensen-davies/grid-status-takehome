@@ -1,0 +1,96 @@
+# Decisions
+
+A log of the major decisions I made on this project: what I chose, why, and
+what I considered instead. Newest at the bottom. The design doc
+([docs/design.md](docs/design.md)) has the full picture.
+
+Format: date, decision, why, alternatives.
+
+---
+
+### 2026-12-16 · Map baseload growth per balancing authority
+
+- **Decision:** Build a U.S. map of EIA-930 balancing authorities (BAs) with
+  a yearly slider, colored by baseload growth.
+- **Why:** Data-center load is a big grid story, but no operator publishes it
+  directly. Growth in a BA's demand floor is a reasonable public proxy.
+- **Alternatives:** Peak demand (driven by weather, not flat loads);
+  a single-ISO deep dive (smaller, but less interesting).
+
+### 2026-12-16 · Baseload = p10 of hourly demand, as a config value
+
+- **Why:** p10 captures the floor while being less sensitive than p5 to
+  outage or bad-data hours.
+- **Alternatives:** p5 (more sensitive to bad hours); minimum (one bad hour
+  sets it); p10 pulls in more weather-driven hours, which I accept.
+
+### 2026-12-16 · Index each BA to its first full year = 100, raw MW in the tooltip
+
+- **Why:** BAs range from tiny to PJM-sized. An index puts them on one color
+  scale; the tooltip keeps the real number.
+- **Alternatives:** Raw MW (big BAs dominate the color scale); percent change
+  year over year (noisy).
+- **Base year:** 2016, the first full year. Data starts July 2015, so a 2015
+  p10 only covers summer and fall. 2015 is shown greyed out as partial. BAs
+  that start reporting later use their own first full year.
+
+### 2026-12-16 · State the limitations instead of modeling them
+
+- **Decision:** No weather normalization. BA demand includes all load, not
+  just data centers. Both are stated in the UI and README.
+- **Why:** Keeps scope to 1-2 days. Weather normalization is its own project.
+
+### 2026-12-16 · Write my own EIA API v2 client
+
+- **Why:** Pagination, retries, rate limiting and idempotent loads are the
+  core of the job I'm applying for. I want to show them.
+- **Alternatives:** The `gridstatus` library or Grid Status API (less code,
+  but hides the ETL work).
+
+### 2026-12-16 · pandas for the ingest job
+
+- **Why:** Familiar, fits ~6M rows, and `clickhouse-connect` loads a
+  DataFrame directly with `insert_df`.
+- **Alternatives:** Polars (faster, also in their stack; not needed at this
+  size).
+
+### 2026-12-16 · ClickHouse for storage
+
+- **Why:** Columnar OLAP store built for time series aggregates like
+  percentiles over millions of rows. It's in Grid Status's stack.
+- **Alternatives:** Postgres (simpler to run, fine at this size, but not built
+  for this query shape).
+
+### 2026-12-16 · FastAPI between the frontend and ClickHouse
+
+- **Why:** Keeps credentials server-side, controls which queries run, and is
+  one place for caching, logging and errors.
+- **Alternatives:** Query ClickHouse from the browser (exposes credentials
+  and the database); static JSON files (no API to show).
+
+### 2026-12-16 · React + Vite SPA
+
+- **Why:** Matches Grid Status's frontend stack.
+
+### 2026-12-16 · Electricity Maps geometries for BA boundaries
+
+- **Why:** Zones are keyed to EIA codes, so no ID crosswalk.
+- **Alternatives:** EIA Atlas BA layer (token-locked); HIFLD Control Areas
+  (public domain, but keyed to EIA-861 IDs, so a crosswalk is needed).
+- **Open:** the license turned out to be AGPL-3.0, not ODbL. How to comply.
+
+### 2026-12-16 · BAs first, schema ready for subregions
+
+- **Why:** Ship the core map first. A `level` column lets PJM subregions
+  (e.g. Dominion) be added later without a schema change.
+
+### 2026-12-16 · Local-first with docker compose
+
+- **Why:** A reviewer can run it with one command, with no cloud cost or
+  secrets beyond an EIA API key.
+- **Alternatives:** Deploy on Render (stretch goal).
+
+### 2026-12-16 · All changes go through PRs
+
+- **Why:** Reviewable history, like working on a real team. I review each PR
+  and pull it into my local clone.

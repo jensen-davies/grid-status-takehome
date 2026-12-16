@@ -6,7 +6,8 @@ Status: draft for review. No application code yet.
 
 A map of U.S. balancing authorities (BAs) from EIA-930 with a yearly time
 slider (2015 onward). Each BA is colored by its **baseload indexed to its own
-first year (= 100)**. The tooltip shows the raw baseload in MW.
+first full year (= 100)**, which is 2016 for most BAs. The tooltip shows the
+raw baseload in MW.
 
 **Why baseload:** it's a proxy for data-center load growth. Data centers run
 flat, around the clock, so they raise the floor of demand more than the peaks.
@@ -38,7 +39,7 @@ Each decision has a one-line why and the trade-off we accept.
 |---|---|---|---|
 | Data | EIA-930 hourly demand, `electricity/rto/region-data`, `type=D` | One public source covering every U.S. BA, hourly, since July 2015 | Raw operator-reported data with spikes and gaps; we clean it ourselves |
 | Metric | Baseload = p10 of hourly demand per BA per year, set in config | p10 is the "floor" but less sensitive than p5 to outage or bad-data hours | p10 pulls in more weather-driven hours than p5 |
-| Index | First year = 100, raw MW in tooltip | Makes BAs of very different sizes comparable on one color scale | Hides absolute size; small BAs can show big swings |
+| Index | First full year = 100 (2016 for most BAs), raw MW in tooltip | Makes BAs of very different sizes comparable on one color scale; a full year avoids a half-year base | Hides absolute size; 2015 (Jul-Dec only) is shown greyed out, not indexed |
 | Ingest | Our own EIA API v2 client in Python, not the `gridstatus` library or API | Shows the ETL work the role needs: pagination, retries, rate limits, idempotency | More code to write and test than calling a library |
 | Ingest libs | `requests` (or `httpx`), pandas, `clickhouse-connect` `insert_df` | pandas fits a ~6M row batch; `insert_df` loads a DataFrame in one call | pandas holds a page set in memory; fine at this size, not for 100x |
 | Storage | ClickHouse | Columnar OLAP store built for time series aggregates; in Grid Status's stack | Another service to run vs. Postgres; updates and deletes are awkward |
@@ -151,9 +152,8 @@ EIA-930 data.
 
 ## 8. Open questions and risks
 
-1. **2015 is a partial year.** Data starts July 2015, so a 2015 p10 only
-   covers summer and fall and makes a bad base year. Options: index to 2016
-   (first full year) and show 2015 greyed out, or keep 2015 as the base.
+1. ~~**2015 is a partial year.**~~ Decided: index to each BA's first full
+   year (2016 for most) and show 2015 greyed out. See DECISIONS.md.
 2. **AGPL scope.** License the whole repo AGPL-3.0 (simplest, and the repo
    must be public for any deploy), keep only `data/boundaries/` under AGPL
    (a gray area), or switch to HIFLD Control Areas (public domain, but needs
@@ -164,8 +164,7 @@ EIA-930 data.
 4. **Bad data.** EIA-930 has spikes, zeros and stuck values. p10 ignores high
    spikes, but low outliers pull it down. We drop ≤ 0 values; we may also
    need a minimum valid-hours threshold per year (the `hours` field).
-5. **Map library.** MapLibre GL (WebGL, smooth) vs. D3 `geoAlbersUsa` SVG
-   (simpler, no tiles, fits ~60 shapes). Not decided.
+5. **Map library.** See §11. Not decided.
 6. **EIA rate limits** aren't published as a number. We start conservative
    and make the request gap configurable.
 
@@ -183,3 +182,20 @@ Subregion shapes need another source (not in Electricity Maps).
 - Unit test for baseload and index math on a small fixture.
 - Structured logs from ingest (rows per page, dropped rows per BA, retries).
 - Sentry is a stretch goal.
+
+## 11. Proposed tooling (not decided)
+
+Proposals to match Grid Status's stack. Each needs Jensen's call; once
+decided, it moves to DECISIONS.md and the table in §3.
+
+| Area | Proposal | Why | Trade-off / alternative |
+|---|---|---|---|
+| Python packaging | uv | Fast, lockfile, in their stack | pip + requirements.txt is more familiar but no lock by default |
+| Python quality | Ruff (lint + format), Pyright, pytest | Standard, fast, in their stack | MyPy instead of Pyright (slower, also in their stack); Bandit/SQLFluff skipped for scope |
+| HTTP client | `requests` | Same as their scrapers; simple | `httpx` adds async, which a sequential paginated job doesn't need |
+| Map | ECharts `map` series with our GeoJSON | In their stack; no token; handles ~60 shapes, tooltips, color scale | Mapbox GL (in their stack, basemap, but needs a token); MapLibre GL (Mapbox-compatible, no token, more setup) |
+| UI kit | Mantine (slider, layout) | In their stack; ready-made slider | Plain CSS is less to learn but more to build |
+| Data fetching | TanStack Query | In their stack; caching per year for free | `fetch` + `useEffect` is fewer deps but handles caching and errors by hand |
+| TS quality | ESLint, Prettier, `tsc`, Vitest | Standard Vite setup, in their stack | React Testing Library only if a component has real logic |
+| CI | GitHub Actions: lint, type check, tests on each PR | Shows the PRs are checked, not just reviewed | A few minutes of setup |
+| Skipped for scope | React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Mention as next steps in the interview |

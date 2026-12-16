@@ -9,6 +9,10 @@ Built as a takehome exercise.
 Design stage. See the [design doc](docs/design.md) for scope, architecture,
 decisions and open questions. No application code yet.
 
+- [DECISIONS.md](DECISIONS.md): log of major decisions, with alternatives
+- [AI_USAGE.md](AI_USAGE.md): how AI tools were used
+- [CLAUDE.md](CLAUDE.md): working rules for AI tools in this repo
+
 ## Data sources and attribution
 
 - Demand: [U.S. EIA Form 930](https://www.eia.gov/electricity/gridmonitor/),
