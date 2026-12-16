@@ -1,0 +1,17 @@
+[project]
+name = "ingest"
+version = "0.1.0"
+description = "Loads EIA-930 hourly demand from the EIA API v2 into ClickHouse."
+requires-python = ">=3.13"
+dependencies = [
+    "clickhouse-connect>=1.14",
+    "pandas>=3.1",
+    "requests>=2.34",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""

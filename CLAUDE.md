@@ -30,17 +30,26 @@ of high-quality work over a lot of low-quality work.
 - **Verify, don't assume.** Check facts about data sources, APIs and licenses
   against the source and cite it.
 
-## Layout (planned)
+## Layout
 
-- `ingest/` Python ingest job (EIA API v2 → ClickHouse)
-- `api/` FastAPI service
-- `web/` React + Vite + TypeScript app
-- `data/boundaries/` extracted boundary GeoJSON and its license
+- `ingest/` Python ingest job (EIA API v2 → ClickHouse), package `ingest`
+- `api/` FastAPI service, package `app`
+- `compose.yaml` local services (ClickHouse for now)
 - `docs/` design doc
+
+Planned: `db/schema/` (ClickHouse DDL), `web/` (React + Vite + TypeScript),
+`data/boundaries/` (boundary GeoJSON and its license).
 
 ## Tooling
 
-- Python: uv (packages, lockfile, running), Ruff (lint and format), pytest.
+- Python: uv workspace (root `pyproject.toml`, members `ingest` and `api`,
+  one `uv.lock`), Ruff (lint and format), pytest.
 - Other tooling is still open; see design doc §11.
 
-Exact commands will be added once the Python project is set up.
+```sh
+uv sync                    # install both packages and dev tools
+uv run ruff check .        # lint
+uv run ruff format .       # format
+cp .env.example .env       # then edit
+docker compose up -d       # start ClickHouse
+```

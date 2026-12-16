@@ -117,3 +117,31 @@ Format: date, decision, why, alternatives.
   (built in, more boilerplate).
 - **Still open:** type checker (Pyright vs. MyPy), map library, frontend
   libraries, CI.
+
+### 2026-12-16 · One uv workspace for the Python services
+
+- **Decision:** `ingest/` and `api/` are separate packages in one uv
+  workspace, with one `uv.lock` and one Ruff config at the root.
+- **Why:** One lockfile and one `uv sync`, while each service keeps its own
+  dependencies (the API doesn't install pandas).
+- **Alternatives:** Two independent uv projects (simpler standalone Docker
+  builds, but two lockfiles to keep in sync); one package for both (the API
+  would carry the ingest dependencies).
+
+### 2026-12-16 · Flat package layout
+
+- **Decision:** Packages sit directly in their project folder
+  (`ingest/ingest/`, `api/app/`), not under `src/`.
+- **Why:** Simpler paths, and it's the layout the `gridstatus` library uses.
+- **Alternatives:** `src/` layout (uv's default; guarantees tests import the
+  installed package, not the working folder).
+
+### 2026-12-16 · ClickHouse schema as plain SQL, applied on first start
+
+- **Decision:** DDL lives in `db/schema/*.sql`, mounted into the ClickHouse
+  container's `/docker-entrypoint-initdb.d`.
+- **Why:** Plain SQL is easy to review and needs no extra tool.
+- **Alternatives:** The ingest job runs `CREATE TABLE IF NOT EXISTS` on start
+  (mixes DDL into the job); a migration tool (one more dependency).
+- **Trade-off:** Scripts only run on an empty volume, so a schema change means
+  resetting the volume. Fine for a local, rebuildable dataset.
