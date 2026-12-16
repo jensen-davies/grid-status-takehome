@@ -35,9 +35,10 @@ of high-quality work over a lot of low-quality work.
 - `ingest/` Python ingest job (EIA API v2 → ClickHouse), package `ingest`
 - `api/` FastAPI service, package `app`
 - `compose.yaml` local services (ClickHouse for now)
+- `db/schema/` ClickHouse DDL, applied on first start
 - `docs/` design doc
 
-Planned: `db/schema/` (ClickHouse DDL), `web/` (React + Vite + TypeScript),
+Planned: `web/` (React + Vite + TypeScript),
 `data/boundaries/` (boundary GeoJSON and its license).
 
 ## Tooling
