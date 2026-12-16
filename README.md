@@ -1,7 +1,18 @@
 # grid-status-takehome
 
-A small climate/grid-related project built as a takehome exercise.
+A map of U.S. balancing authorities showing how their baseload (the floor of
+hourly demand) has grown since 2015, as a proxy for data-center load growth.
+Built as a takehome exercise.
 
 ## Status
 
-Scaffold only. Scope, stack, and setup instructions will be added as decisions are made.
+Design stage. See the [design doc](docs/design.md) for scope, architecture,
+decisions and open questions. No application code yet.
+
+## Data sources and attribution
+
+- Demand: [U.S. EIA Form 930](https://www.eia.gov/electricity/gridmonitor/),
+  via the EIA API v2.
+- Boundaries: [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib)
+  (`geo/world.geojson`), licensed under
+  [GNU AGPL-3.0](https://github.com/electricitymaps/electricitymaps-contrib/blob/master/LICENSE.md).
