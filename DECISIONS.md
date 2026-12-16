@@ -145,3 +145,22 @@ Format: date, decision, why, alternatives.
   (mixes DDL into the job); a migration tool (one more dependency).
 - **Trade-off:** Scripts only run on an empty volume, so a schema change means
   resetting the volume. Fine for a local, rebuildable dataset.
+
+### 2026-12-16 · Store demand as Float32
+
+- **Why:** Half the size of Float64 and fast to aggregate. At the largest
+  BA (~165,000 MW) it is accurate to about 0.02 MW, so values can still be
+  shown to one decimal. Rounding happens at display time only.
+- **Alternatives:** Int32 (drops any fractional MW the source reports);
+  Decimal32(1) (exact, but slower to aggregate and rounds on insert);
+  Float64 (more precision than the data has).
+
+### 2026-12-16 · Hardcode the `grid` database in the schema
+
+- **Decision:** `db/schema/01_tables.sql` creates `grid` and names its tables
+  `grid.<table>`. Compose no longer sets `CLICKHOUSE_DB`.
+- **Why:** The image runs `.sql` init files without selecting a database, so
+  unqualified tables would land in `default`. The database name is part of
+  the schema, not deploy config.
+- **Alternatives:** An init shell script that runs each file with
+  `--database $CLICKHOUSE_DB` (configurable, but one more script).
