@@ -15,7 +15,7 @@ CREATE TABLE grid.hourly_demand
 (
     level       Enum8('ba' = 1, 'subregion' = 2),
     region_code LowCardinality(String),
-    period_utc  DateTime('UTC'),               -- start of the hour
+    period_utc  DateTime('UTC'),               -- EIA period, the end of the hour
     demand_mw   Float32,
     ingested_at DateTime('UTC') DEFAULT now()
 )
