@@ -45,7 +45,7 @@ Each decision has a one-line why and the trade-off we accept.
 | Storage | ClickHouse | Columnar OLAP store built for time series aggregates; in Grid Status's stack | Another service to run vs. Postgres; updates and deletes are awkward |
 | Serving | FastAPI JSON API between React and ClickHouse | Keeps credentials server-side, controls which queries run, one place for caching, logging, errors | One more service than querying from the browser |
 | Frontend | React + Vite + TypeScript SPA | Matches the role's stack; fast dev server | Map library still open (see §8) |
-| Boundaries | Electricity Maps contrib `geo/world.geojson`, U.S. zones | Zones are keyed to EIA codes (`US-MIDA-PJM` → `PJM`), so no ID crosswalk | AGPL-3.0 licensed (see §7); not every EIA-930 BA has a shape |
+| Boundaries | Electricity Maps contrib `geo/world.geojson`, U.S. zones | Zones are keyed to EIA codes (`US-MIDA-PJM` → `PJM`), so no ID crosswalk | AGPL-3.0, so our repo is AGPL too (see §7); not every EIA-930 BA has a shape |
 | Hosting | Local-first with docker compose; Render deploy is a stretch goal | Reviewer can run it with one command; no cloud cost or secrets | No live URL unless we reach the stretch goal |
 | Scope | BAs first; schema has a `level` column for subregions | Ship the core map in 1-2 days | Phase 2 work (PJM subregions) may not happen |
 | Workflow | All changes via PRs, pulled into a local VS Code clone | Reviewable history, like a real team | Slower than committing to main |
@@ -140,7 +140,9 @@ earlier notes that said ODbL were wrong. What that means for us:
 - Our extracted or simplified shapes are a modified version, so they stay
   AGPL-3.0, and we must share them (and the script that made them) with
   anyone who uses the app over a network.
-- Open question (§8): whether the rest of the repo needs to be AGPL too.
+- Decided: the whole repo is licensed AGPL-3.0 (`LICENSE` at the root), so
+  there's no question about where the AGPL boundary sits. The repo must be
+  public for any deploy.
 
 **Coverage:** the file has 56 `US-*` zones. EIA-930 has ~66 BAs. The gaps
 are mostly generation-only BAs with little or no demand (e.g. `AVRN`,
@@ -154,10 +156,8 @@ EIA-930 data.
 
 1. ~~**2015 is a partial year.**~~ Decided: index to each BA's first full
    year (2016 for most) and show 2015 greyed out. See DECISIONS.md.
-2. **AGPL scope.** License the whole repo AGPL-3.0 (simplest, and the repo
-   must be public for any deploy), keep only `data/boundaries/` under AGPL
-   (a gray area), or switch to HIFLD Control Areas (public domain, but needs
-   an EIA-861 → EIA-930 crosswalk).
+2. ~~**AGPL scope.**~~ Decided: license the whole repo AGPL-3.0. See
+   DECISIONS.md.
 3. **BAs that start or stop reporting mid-series.** Their "first year" is
    later than 2015 or their line ends early. Index each BA to its own first
    full year and show "no data" after it stops.

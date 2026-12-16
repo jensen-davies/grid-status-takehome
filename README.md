@@ -20,3 +20,7 @@ decisions and open questions. No application code yet.
 - Boundaries: [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib)
   (`geo/world.geojson`), licensed under
   [GNU AGPL-3.0](https://github.com/electricitymaps/electricitymaps-contrib/blob/master/LICENSE.md).
+
+## License
+
+[GNU AGPL-3.0](LICENSE), to match the boundary data it builds on.

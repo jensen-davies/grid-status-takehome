@@ -77,7 +77,18 @@ Format: date, decision, why, alternatives.
 - **Why:** Zones are keyed to EIA codes, so no ID crosswalk.
 - **Alternatives:** EIA Atlas BA layer (token-locked); HIFLD Control Areas
   (public domain, but keyed to EIA-861 IDs, so a crosswalk is needed).
-- **Open:** the license turned out to be AGPL-3.0, not ODbL. How to comply.
+- **Note:** the license turned out to be AGPL-3.0, not ODbL.
+
+### 2026-12-16 · License the whole repo AGPL-3.0
+
+- **Why:** The boundary shapes are AGPL-3.0. Licensing everything the same
+  way is the simplest way to comply and avoids arguing whether a data file is
+  a separate work. The repo will be shared anyway.
+- **Alternatives:** AGPL only for `data/boundaries/` with a permissive code
+  license (legal gray area); HIFLD Control Areas (public domain, but needs an
+  EIA-861 → EIA-930 crosswalk).
+- **Trade-off:** Anyone who reuses this code in a network service must share
+  their source.
 
 ### 2026-12-16 · BAs first, schema ready for subregions
 
