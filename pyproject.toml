@@ -4,6 +4,7 @@ members = ["ingest", "api"]
 [dependency-groups]
 dev = [
     "pytest>=9.2",
+    "responses>=0.26.3",
     "ruff>=0.17",
 ]
 
@@ -20,3 +21,9 @@ select = [
     "B",   # flake8-bugbear
     "UP",  # pyupgrade
 ]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ingest", "app"]
+
+[tool.pytest.ini_options]
+testpaths = ["ingest/tests"]

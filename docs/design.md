@@ -56,12 +56,16 @@ Source: `GET https://api.eia.gov/v2/electricity/rto/region-data/data/`
 with `frequency=hourly`, `data[]=value`, `facets[type][]=D`, sorted by
 `period` then `respondent`.
 
-- **Pagination:** `length=5000` (the API max) and `offset`, until a page
-  returns fewer rows than `length`. The response's `total` is logged and
-  checked against rows received.
-- **Retries:** exponential backoff with jitter on timeouts, 429 and 5xx.
-  No retry on other 4xx (bad request or bad key fails fast).
-- **Rate limiting:** a fixed minimum gap between requests, set in config.
+- **Pagination:** `length=5000` (the API max) and `offset`, until `offset`
+  reaches the response's `total` (or a page comes back empty). Rows received
+  must equal `total`, or the request window fails.
+- **Retries:** urllib3 `Retry` on the requests session: exponential backoff
+  with jitter on timeouts, 429 and 5xx, honoring `Retry-After`. No retry on
+  other 4xx (bad request or bad key fails fast).
+- **Rate limiting:** a fixed minimum gap between requests (1 s by default),
+  set in config.
+- **API key:** EIA only accepts it as a URL parameter, so it is redacted from
+  errors and urllib3's retry logs.
 - **Chunking:** one request window per month, so a failure re-fetches one
   month, not the whole backfill.
 - **Cleaning:** drop null, zero and negative demand; log counts per BA.
