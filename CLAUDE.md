@@ -53,4 +53,6 @@ uv run ruff check .        # lint
 uv run ruff format .       # format
 cp .env.example .env       # then edit
 docker compose up -d       # start ClickHouse
+uv run pytest              # tests
+uv run --env-file .env ingest   # load EIA data (see README)
 ```
