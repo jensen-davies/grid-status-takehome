@@ -31,7 +31,9 @@ export default function App() {
       getJson<Boundaries>(boundariesUrl, controller.signal),
     ])
       .then(([rows, boundaries]) => {
-        const years = [...new Set(rows.map((row) => row.year))].sort((a, b) => a - b)
+        // Skip years with no indexed BA, like the one-hour 2018 from the first hour-ending period.
+        const indexed = rows.filter((row) => row.index !== null)
+        const years = [...new Set(indexed.map((row) => row.year))].sort((a, b) => a - b)
         setData({ rows, boundaries, years })
         setYear(years.at(-1) ?? 0)
       })
