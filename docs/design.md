@@ -5,8 +5,8 @@ Status: draft for review. No application code yet.
 ## 1. Goal
 
 A map of U.S. balancing authorities (BAs) from EIA-930 with a yearly time
-slider (2015 onward). Each BA is colored by its **baseload indexed to its own
-first full year (= 100)**, which is 2016 for most BAs. The tooltip shows the
+slider (2019 onward). Each BA is colored by its **baseload indexed to its own
+first full year (= 100)**, which is 2019 for most BAs. The tooltip shows the
 raw baseload in MW.
 
 **Why baseload:** it's a proxy for data-center load growth. Data centers run
@@ -18,7 +18,7 @@ No operator publishes data-center load directly.
 - No weather normalization. A mild or harsh year moves the floor too.
 - BA demand is everything (homes, industry, EVs, data centers), not just data
   centers.
-- Boundaries are today's shapes. BA footprints that changed since 2015 are
+- Boundaries are today's shapes. BA footprints that changed since 2019 are
   not reflected.
 
 ## 2. Architecture
@@ -37,9 +37,9 @@ Each decision has a one-line why and the trade-off we accept.
 
 | Area | Decision | Why | Trade-off |
 |---|---|---|---|
-| Data | EIA-930 hourly demand, `electricity/rto/region-data`, `type=D` | One public source covering every U.S. BA, hourly, since July 2015 | Raw operator-reported data with spikes and gaps; we clean it ourselves |
+| Data | EIA-930 hourly demand, `electricity/rto/region-data`, `type=D` | One public source covering every U.S. BA, hourly; the API serves 2019 onward | Raw operator-reported data with spikes and gaps; we clean it ourselves |
 | Metric | Baseload = p10 of hourly demand per BA per year, set in config | p10 is the "floor" but less sensitive than p5 to outage or bad-data hours | p10 pulls in more weather-driven hours than p5 |
-| Index | First full year = 100 (2016 for most BAs), raw MW in tooltip | Makes BAs of very different sizes comparable on one color scale; a full year avoids a half-year base | Hides absolute size; 2015 (Jul-Dec only) is shown greyed out, not indexed |
+| Index | First full year = 100 (2019 for most BAs), raw MW in tooltip | Makes BAs of very different sizes comparable on one color scale; a full year avoids a half-year base | Hides absolute size; a partial year is shown greyed out, not indexed |
 | Ingest | Our own EIA API v2 client in Python, not the `gridstatus` library or API | Shows the ETL work the role needs: pagination, retries, rate limits, idempotency | More code to write and test than calling a library |
 | Ingest libs | `requests` (or `httpx`), pandas, `clickhouse-connect` `insert_df` | pandas fits a ~6M row batch; `insert_df` loads a DataFrame in one call | pandas holds a page set in memory; fine at this size, not for 100x |
 | Storage | ClickHouse | Columnar OLAP store built for time series aggregates; in Grid Status's stack | Another service to run vs. Postgres; updates and deletes are awkward |
@@ -71,8 +71,8 @@ with `frequency=hourly`, `data[]=value`, `facets[type][]=D`, sorted by
 - **Cleaning:** drop null, zero and negative demand; log counts per BA.
 - **Idempotent loads:** re-running the same window gives the same table
   (see §5).
-- **Size:** ~66 BAs × ~8,760 h × ~11 years ≈ 5.7M rows for the backfill,
-  about 1,150 pages.
+- **Size:** ~51,000 rows a month × 96 months (2019-2026) ≈ 4.9M rows for
+  the backfill, about 1,000 pages.
 - **Time zone:** EIA `hourly` periods are UTC. Years are UTC years. The few
   hours that shift across New Year's in local time don't move a p10.
 
@@ -165,12 +165,13 @@ stretch the map, so the extract drops them (53 shapes remain).
 
 ## 8. Open questions and risks
 
-1. ~~**2015 is a partial year.**~~ Decided: index to each BA's first full
-   year (2016 for most) and show 2015 greyed out. See DECISIONS.md.
+1. ~~**Partial first year.**~~ Decided: index to each BA's first full
+   year and show partial years greyed out. The API starts at 2019-01, so the
+   base year is 2019 for most BAs. See DECISIONS.md.
 2. ~~**AGPL scope.**~~ Decided: license the whole repo AGPL-3.0. See
    DECISIONS.md.
 3. **BAs that start or stop reporting mid-series.** Their "first year" is
-   later than 2015 or their line ends early. Index each BA to its own first
+   later than 2019 or their line ends early. Index each BA to its own first
    full year and show "no data" after it stops.
 4. **Bad data.** EIA-930 has spikes, zeros and stuck values. p10 ignores high
    spikes, but low outliers pull it down. We drop ≤ 0 values; we may also

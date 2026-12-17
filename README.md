@@ -1,7 +1,7 @@
 # grid-status-takehome
 
 A map of U.S. balancing authorities showing how their baseload (the floor of
-hourly demand) has grown since 2015, as a proxy for data-center load growth.
+hourly demand) has grown since 2019, as a proxy for data-center load growth.
 Built as a takehome exercise.
 
 ## Status
@@ -31,13 +31,14 @@ Get a free EIA API key at <https://www.eia.gov/opendata/register.php>.
 ## Loading data
 
 ```sh
-uv run --env-file .env ingest                   # full backfill from 2015-07, ~20-25 min
+uv run --env-file .env ingest                   # full backfill from 2019-01, ~15 min
 uv run --env-file .env ingest --start 2023-01   # quick start, a few minutes
 uv run --env-file .env ingest --start 2019-03 --end 2019-03   # one month
 ```
 
 The job loads one month at a time. A month that still fails after retries is
-logged and skipped, and the job exits nonzero listing the failed months, so
+logged and skipped, as is a month that returns no rows, and the job exits
+nonzero listing the failed months, so
 they can be rerun alone. Reruns are safe: both tables are ReplacingMergeTree,
 so read them with `FINAL`.
 
