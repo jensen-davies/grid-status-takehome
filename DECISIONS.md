@@ -299,3 +299,15 @@ Format: date, decision, why, alternatives.
 - **Alternatives:** Calling `maplibre-gl` directly (one less dependency, more
   code); plain HTML and CSS instead of Mantine (no dependency, plainer UI);
   TanStack Query (caching and retries the page doesn't need yet).
+
+### 2026-12-17 · Start the data at 2019
+
+- **Decision:** Ingest from 2019-01, so the base year is 2019 for most BAs.
+  This replaces the 2015 start and 2016 base year above.
+- **Why:** The API's `electricity/rto/region-data` metadata gives
+  `startPeriod` 2019-01-01T00; earlier months return no rows. 2019 is also a
+  clean baseline from before COVID and the AI data-center build-out.
+- **Alternatives:** Load 2015-2018 from the EIA-930 bulk files (keeps 2016 as
+  the base year, but adds a second ingest path and file format).
+- **Also:** A month that returns no rows now counts as failed, so a gap like
+  this can't pass as `loaded` again.

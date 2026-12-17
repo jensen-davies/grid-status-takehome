@@ -30,7 +30,8 @@ DEMAND_PARAMS = {
     "sort[1][column]": "respondent",
     "sort[1][direction]": "asc",
 }
-FIRST_MONTH = date(2015, 7, 1)  # EIA-930 hourly data starts in July 2015
+# The API's hourly region-data starts at 2019-01-01T00, per its metadata.
+FIRST_MONTH = date(2019, 1, 1)
 
 type Fetch = Callable[[date], list[Row]]
 type Store = Callable[[pd.DataFrame, pd.DataFrame], None]
@@ -69,13 +70,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 def ingest_months(months: Iterator[date], fetch: Fetch, store: Store) -> list[date]:
     """Loads each month and returns the months that failed.
 
-    A month that fails is logged and skipped, so one bad month doesn't stop a
-    long backfill. Loads are idempotent, so a failed month can be rerun alone.
+    A month that fails, or returns no rows, is logged and skipped, so one bad
+    month doesn't stop a long backfill. Loads are idempotent, so a failed month
+    can be rerun alone.
     """
     failed = []
     for month in months:
         try:
             rows = fetch(month)
+            if not rows:
+                logger.error("month=%s status=failed reason=no_rows", f"{month:%Y-%m}")
+                failed.append(month)
+                continue
             demand, dropped = clean_demand(rows)
             store(regions_from_rows(rows), demand)
         except (EiaApiError, ClickHouseError):
@@ -131,7 +137,7 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--start",
         type=_parse_month,
         default=FIRST_MONTH,
-        help="first month to load, YYYY-MM (default: 2015-07)",
+        help="first month to load, YYYY-MM (default: 2019-01)",
     )
     parser.add_argument(
         "--end",

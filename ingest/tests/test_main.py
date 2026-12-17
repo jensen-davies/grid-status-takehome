@@ -60,3 +60,17 @@ def test_ingest_months_raises_unexpected_errors() -> None:
         ingest_months(
             months(date(2024, 1, 1), date(2024, 1, 1)), fetch, lambda r, d: None
         )
+
+
+def test_ingest_months_fails_a_month_with_no_rows() -> None:
+    stored: list[pd.DataFrame] = []
+
+    def store(regions: pd.DataFrame, demand: pd.DataFrame) -> None:
+        stored.append(demand)
+
+    failed = ingest_months(
+        months(date(2018, 12, 1), date(2018, 12, 1)), lambda month: [], store
+    )
+
+    assert failed == [date(2018, 12, 1)]
+    assert stored == []
