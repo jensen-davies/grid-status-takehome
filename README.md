@@ -6,7 +6,7 @@ Built as a takehome exercise.
 
 ## Status
 
-The ingest job (EIA API v2 → ClickHouse) works. The API and map are next.
+The ingest job (EIA API v2 → ClickHouse) and the API work. The map is next.
 See the [design doc](docs/design.md) for scope, architecture, decisions and
 open questions.
 
@@ -43,6 +43,24 @@ so read them with `FINAL`.
 
 Optional settings: `EIA_MIN_REQUEST_GAP_S` (default 1.0), `CLICKHOUSE_HOST`
 (default localhost), `CLICKHOUSE_PORT` (default 8123).
+
+## Running the API
+
+```sh
+uv run --env-file .env uvicorn app.main:app   # http://localhost:8000/docs
+```
+
+`GET /baseload` returns every balancing authority for every year:
+
+```json
+[{"code": "PJM", "name": "PJM Interconnection", "year": 2017,
+  "baseload_mw": 84000.0, "index": 105.0, "hours": 8760}]
+```
+
+`baseload_mw` is the p10 of that year's hourly demand. `index` is 100 in the
+BA's first full year (at least 90% of hours reported) and `null` before it.
+`hours` is how many hours were reported. Set the percentile with
+`BASELOAD_PERCENTILE` (default 0.10).
 
 ## Data sources and attribution
 

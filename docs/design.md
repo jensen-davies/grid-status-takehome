@@ -122,9 +122,11 @@ ORDER BY (level, region_code, period_utc);
 
 | Endpoint | Returns |
 |---|---|
-| `GET /health` | ClickHouse reachable |
-| `GET /regions` | `[{code, level, name, geo_key}]` |
-| `GET /baseload?year=2020&level=ba` | `[{code, year, baseload_mw, index, hours}]` |
+| `GET /baseload` | `[{code, name, year, baseload_mw, index, hours}]`, every BA and year |
+
+One response (~700 rows) holds the whole dataset, so the slider filters in
+the browser. A year is full with at least 90% of its hours; `index` is
+`null` before a BA's first full year.
 
 `hours` lets the UI grey out BAs with too few valid hours that year.
 Responses are cacheable: past years never change.

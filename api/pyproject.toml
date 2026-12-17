@@ -6,6 +6,7 @@ requires-python = ">=3.13"
 dependencies = [
     "clickhouse-connect>=1.14",
     "fastapi>=0.168",
+    "pydantic>=2.14.4",
     "uvicorn>=0.58",
 ]
 

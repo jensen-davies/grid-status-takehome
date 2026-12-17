@@ -234,3 +234,31 @@ Format: date, decision, why, alternatives.
 - **Why:** Every row carries `respondent` and `respondent-name`, so the BA
   list and names come free with the data, with no seed file to maintain.
 - **Alternatives:** A hand-written seed SQL file.
+
+### 2026-12-17 · One API endpoint with every BA and year
+
+- **Decision:** `GET /baseload` returns all BAs for all years, with the BA
+  name, in one response. No `?year=` filter and no `/regions` or `/health`.
+- **Why:** It's about 700 rows, so the map's slider filters in the browser
+  with no request per move. Fewer endpoints to build and test.
+- **Alternatives:** `/baseload?year=` plus `/regions` (the design doc's first
+  plan; smaller responses, more requests and code).
+
+### 2026-12-17 · SQL computes p10, Python computes the index
+
+- **Decision:** One `GROUP BY` query returns p10 and hours per BA per year.
+  A pure Python function sets each BA's first full year to 100.
+- **Why:** Plain SQL is easy to read, and the index logic is unit tested
+  without a database.
+- **Alternatives:** Window functions in SQL (one step, but harder to read and
+  only testable against ClickHouse).
+
+### 2026-12-17 · A full year has at least 90% of its hours
+
+- **Why:** The base year needs a whole year of seasons. 90% (7,884 hours)
+  tolerates reporting gaps. Years before the base year get no index.
+
+### 2026-12-17 · `quantileExact` for p10
+
+- **Why:** ClickHouse's `quantile` is approximate (it samples), so results
+  could vary between runs. Exact is cheap at ~8,760 rows per group.
