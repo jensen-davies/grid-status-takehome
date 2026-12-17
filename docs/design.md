@@ -89,8 +89,7 @@ CREATE TABLE grid.regions
     region_code LowCardinality(String),        -- EIA code, e.g. 'PJM'
     level       Enum8('ba' = 1, 'subregion' = 2),
     parent_code Nullable(String),              -- e.g. 'PJM' for 'DOM'
-    name        String,
-    geo_key     Nullable(String)               -- Electricity Maps zone, e.g. 'US-MIDA-PJM'
+    name        String
 )
 ENGINE = ReplacingMergeTree
 ORDER BY (level, region_code);
@@ -134,8 +133,10 @@ Responses are cacheable: past years never change.
 ## 7. Boundaries and licensing
 
 Source: [`electricitymaps/electricitymaps-contrib`](https://github.com/electricitymaps/electricitymaps-contrib),
-file `geo/world.geojson`. We extract the `US-*` features and match them to
-EIA codes by the suffix of `zoneName`.
+file `geo/world.geojson`. `data/boundaries/extract.py` keeps the lower-48
+`US-*` features, names each by the EIA code at the end of its `zoneName`, and
+writes `data/boundaries/us-bas.geojson`. The frontend loads that file and
+joins it to `/baseload` on `code`, so geometry never goes through ClickHouse.
 
 **License (checked at commit `c8a0709`, 2026-12-16):** the repo's
 [`LICENSE.md`](https://github.com/electricitymaps/electricitymaps-contrib/blob/master/LICENSE.md)
@@ -143,7 +144,9 @@ is **GNU AGPL-3.0** (since v1.5.0; older contributions MIT, see
 `LICENSE_MIT.txt`). We found no separate ODbL notice for the geometry, so
 earlier notes that said ODbL were wrong. What that means for us:
 
-- Keep `LICENSE.md` next to the extracted file in `data/boundaries/`.
+- `data/boundaries/README.md` names the source, the pinned commit and the
+  license. Upstream's `LICENSE.md` is the same AGPL-3.0 text as our root
+  `LICENSE`, so we don't keep a second copy.
 - Credit Electricity Maps in the README and on the map.
 - Our extracted or simplified shapes are a modified version, so they stay
   AGPL-3.0, and we must share them (and the script that made them) with
@@ -156,9 +159,9 @@ earlier notes that said ODbL were wrong. What that means for us:
 are mostly generation-only BAs with little or no demand (e.g. `AVRN`,
 `DEAA`, `GRID`, `GRIF`, `GWA`, `WWA`, `YAD`, `SEPA`), which don't matter for
 a demand map. Small BAs with demand but no shape (possibly `AEC`, `EEI`,
-`GLHB`, `NSB`, `OVEC`) are listed in a "not mapped" note. The ingest step
-prints the exact diff. `US-AK`, `US-HI` and `US-AK-SEAPA` have shapes but no
-EIA-930 data.
+`GLHB`, `NSB`, `OVEC`) are listed in a "not mapped" note on the map.
+`US-AK`, `US-HI` and `US-AK-SEAPA` have shapes but no EIA-930 data and would
+stretch the map, so the extract drops them (53 shapes remain).
 
 ## 8. Open questions and risks
 

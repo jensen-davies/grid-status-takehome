@@ -5,8 +5,7 @@ CREATE TABLE grid.regions
     region_code LowCardinality(String),        -- EIA code, e.g. 'PJM'
     level       Enum8('ba' = 1, 'subregion' = 2),
     parent_code Nullable(String),              -- e.g. 'PJM' for 'DOM'
-    name        String,
-    geo_key     Nullable(String)               -- Electricity Maps zone, e.g. 'US-MIDA-PJM'
+    name        String
 )
 ENGINE = ReplacingMergeTree
 ORDER BY (level, region_code);

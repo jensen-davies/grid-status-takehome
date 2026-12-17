@@ -36,10 +36,10 @@ of high-quality work over a lot of low-quality work.
 - `api/` FastAPI service, package `app`
 - `compose.yaml` local services (ClickHouse for now)
 - `db/schema/` ClickHouse DDL, applied on first start
+- `data/boundaries/` BA boundary GeoJSON and the script that builds it
 - `docs/` design doc
 
-Planned: `web/` (React + Vite + TypeScript),
-`data/boundaries/` (boundary GeoJSON and its license).
+Planned: `web/` (React + Vite + TypeScript).
 
 ## Tooling
 
