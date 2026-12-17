@@ -19,6 +19,9 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>
 }
 
+// The current year's data runs only through today, so its p10 isn't a full year.
+const currentYear = new Date().getUTCFullYear()
+
 export default function App() {
   const [data, setData] = useState<MapData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +78,10 @@ export default function App() {
               max={data.years.at(-1)}
               value={year}
               onChange={setYear}
-              marks={data.years.map((y) => ({ value: y, label: String(y) }))}
+              marks={data.years.map((y) => ({
+                value: y,
+                label: y === currentYear ? `${y} (partial)` : String(y),
+              }))}
               label={null}
               aria-label="Year"
               mb="lg"
