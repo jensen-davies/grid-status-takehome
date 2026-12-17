@@ -196,3 +196,41 @@ Format: date, decision, why, alternatives.
   retries, so the retry policy itself is tested.
 - **Alternatives:** `requests-mock` (similar); a hand-made fake session (no
   dependency, more test code, and it would skip the real retry path).
+
+### 2026-12-17 · Ingest job shape
+
+- **Decision:** A CLI (`uv run --env-file .env ingest`) loads one month per
+  EIA request window, from `--start` (default 2015-07) to `--end` (default
+  this month). Settings come from env vars into a frozen dataclass that fails
+  fast on anything missing.
+- **Why:** Monthly windows limit what a failure costs. uv loads `.env`, so
+  the code only reads env vars, the same way it will under Docker.
+- **Alternatives:** python-dotenv (shorter command, one more dependency);
+  pydantic-settings (richer validation, one more dependency); resuming from
+  the latest stored hour (more logic, and EIA revises recent hours anyway).
+
+### 2026-12-17 · Skip a failed month and report it
+
+- **Decision:** If a month still fails after the client's retries, log it,
+  continue with the other months, and exit nonzero listing the failed months.
+  Only API and ClickHouse errors are caught; anything else is a bug and stops
+  the run.
+- **Why:** The backfill takes ~20 minutes. One bad month shouldn't throw that
+  away, and idempotent loads make rerunning a single month safe.
+- **Alternatives:** Stop on the first failure (simpler, loses the run).
+
+### 2026-12-17 · Drop EIA regional totals
+
+- **Decision:** Drop the 14 non-BA respondents (US48 and 13 regions such as
+  CAL, MIDA, TEX) with an explicit list in the code.
+- **Why:** They are sums of BAs, not BAs. The list matches the region types in
+  EIA's Grid Monitor files, as used by the
+  [gridstatus library](https://github.com/gridstatus/gridstatus/blob/main/gridstatus/eia_data/grid_monitor_files.json).
+- **Alternatives:** Keep only BAs that have a map shape (couples ingest to the
+  map).
+
+### 2026-12-17 · Fill `grid.regions` from the demand rows
+
+- **Why:** Every row carries `respondent` and `respondent-name`, so the BA
+  list and names come free with the data, with no seed file to maintain.
+- **Alternatives:** A hand-written seed SQL file.
