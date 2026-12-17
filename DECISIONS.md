@@ -276,3 +276,26 @@ Format: date, decision, why, alternatives.
 - **Alternatives:** Fill `geo_key` during ingest, or a separate mapping table
   (more code, no gain); a `jq` one-liner instead of a script (less code, but
   needs jq installed).
+
+### 2026-12-17 · MapLibre GL for the map
+
+- **Decision:** Draw the BA shapes with MapLibre GL, with no basemap.
+- **Why:** It's the open-source fork of Mapbox GL with the same API, so it
+  needs no account or token to run, and its BSD license fits our AGPL repo.
+  The shapes are the whole map, so no tile service is needed.
+- **Alternatives:** Mapbox GL (in Grid Status's stack, but needs a token and
+  isn't open source since v2); ECharts `map` series (no token, but less like
+  a real web map).
+
+### 2026-12-17 · A small React stack for the map page
+
+- **Decision:** `@vis.gl/react-maplibre` to use MapLibre from React, Mantine
+  for the slider and layout, and a plain `fetch` with no data-fetching
+  library.
+- **Why:** The wrapper lets the map's data and layers be written as React
+  components instead of manual setup and cleanup code. Mantine is in Grid
+  Status's stack and has an accessible slider. The page makes one request,
+  once, so it doesn't need a cache.
+- **Alternatives:** Calling `maplibre-gl` directly (one less dependency, more
+  code); plain HTML and CSS instead of Mantine (no dependency, plainer UI);
+  TanStack Query (caching and retries the page doesn't need yet).

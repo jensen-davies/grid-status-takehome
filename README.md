@@ -6,7 +6,7 @@ Built as a takehome exercise.
 
 ## Status
 
-The ingest job (EIA API v2 → ClickHouse) and the API work. The map is next.
+The ingest job (EIA API v2 → ClickHouse), the API and the map work.
 See the [design doc](docs/design.md) for scope, architecture, decisions and
 open questions.
 
@@ -61,6 +61,20 @@ uv run --env-file .env uvicorn app.main:app   # http://localhost:8000/docs
 BA's first full year (at least 90% of hours reported) and `null` before it.
 `hours` is how many hours were reported. Set the percentile with
 `BASELOAD_PERCENTILE` (default 0.10).
+
+## Running the map
+
+With the API running, in another terminal:
+
+```sh
+cd web
+npm install
+npm run dev     # http://localhost:5173
+npm test        # Vitest
+```
+
+The dev server forwards `/api` to the API on port 8000, so the API needs no
+CORS setup.
 
 ## Data sources and attribution
 
