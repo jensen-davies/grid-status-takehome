@@ -262,3 +262,17 @@ Format: date, decision, why, alternatives.
 
 - **Why:** ClickHouse's `quantile` is approximate (it samples), so results
   could vary between runs. Exact is cheap at ~8,760 rows per group.
+
+### 2026-12-17 · Boundaries as a static GeoJSON keyed by EIA code
+
+- **Decision:** A script extracts the lower-48 Electricity Maps zones into
+  `data/boundaries/us-bas.geojson`, with one property, `code`. The frontend
+  joins it to `/baseload` on `code`. `geo_key` is dropped from
+  `grid.regions`.
+- **Why:** The zone names already end in the EIA code, so no mapping needs
+  storing. Ingest never wrote `geo_key`, and a second writer to the
+  ReplacingMergeTree table could overwrite ingest's rows. A pinned source
+  commit and a script make the modified file reproducible, as the AGPL asks.
+- **Alternatives:** Fill `geo_key` during ingest, or a separate mapping table
+  (more code, no gain); a `jq` one-liner instead of a script (less code, but
+  needs jq installed).
