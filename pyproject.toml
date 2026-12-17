@@ -3,6 +3,7 @@ members = ["ingest", "api"]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "pytest>=9.2",
     "responses>=0.26.3",
     "ruff>=0.17",
@@ -26,4 +27,4 @@ select = [
 known-first-party = ["ingest", "app"]
 
 [tool.pytest.ini_options]
-testpaths = ["ingest/tests"]
+testpaths = ["ingest/tests", "api/tests"]
