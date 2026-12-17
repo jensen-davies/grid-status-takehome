@@ -276,3 +276,13 @@ Format: date, decision, why, alternatives.
 - **Alternatives:** Fill `geo_key` during ingest, or a separate mapping table
   (more code, no gain); a `jq` one-liner instead of a script (less code, but
   needs jq installed).
+
+### 2026-12-17 · MapLibre GL for the map
+
+- **Decision:** Draw the BA shapes with MapLibre GL, with no basemap.
+- **Why:** It's the open-source fork of Mapbox GL with the same API, so it
+  needs no account or token to run, and its BSD license fits our AGPL repo.
+  The shapes are the whole map, so no tile service is needed.
+- **Alternatives:** Mapbox GL (in Grid Status's stack, but needs a token and
+  isn't open source since v2); ECharts `map` series (no token, but less like
+  a real web map).
