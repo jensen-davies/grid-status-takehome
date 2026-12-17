@@ -311,3 +311,12 @@ Format: date, decision, why, alternatives.
   the base year, but adds a second ingest path and file format).
 - **Also:** A month that returns no rows now counts as failed, so a gap like
   this can't pass as `loaded` again.
+
+### 2026-12-17 · Label the current year as partial
+
+- **Decision:** The slider labels the current year "(partial)" instead of
+  hiding it.
+- **Why:** It runs only through today, so its p10 isn't a full year's, but
+  it is the newest data and already covers most of the year.
+- **Alternatives:** Hide the current year (every year shown is full, but the
+  newest data is gone).

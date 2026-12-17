@@ -19,6 +19,9 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>
 }
 
+// The current year's data runs only through today, so its p10 isn't a full year.
+const currentYear = new Date().getUTCFullYear()
+
 export default function App() {
   const [data, setData] = useState<MapData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +34,9 @@ export default function App() {
       getJson<Boundaries>(boundariesUrl, controller.signal),
     ])
       .then(([rows, boundaries]) => {
-        const years = [...new Set(rows.map((row) => row.year))].sort((a, b) => a - b)
+        // Skip years with no indexed BA, like the one-hour 2018 from the first hour-ending period.
+        const indexed = rows.filter((row) => row.index !== null)
+        const years = [...new Set(indexed.map((row) => row.year))].sort((a, b) => a - b)
         setData({ rows, boundaries, years })
         setYear(years.at(-1) ?? 0)
       })
@@ -73,7 +78,10 @@ export default function App() {
               max={data.years.at(-1)}
               value={year}
               onChange={setYear}
-              marks={data.years.map((y) => ({ value: y, label: String(y) }))}
+              marks={data.years.map((y) => ({
+                value: y,
+                label: y === currentYear ? `${y} (partial)` : String(y),
+              }))}
               label={null}
               aria-label="Year"
               mb="lg"
