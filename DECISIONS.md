@@ -164,3 +164,35 @@ Format: date, decision, why, alternatives.
   the schema, not deploy config.
 - **Alternatives:** An init shell script that runs each file with
   `--database $CLICKHOUSE_DB` (configurable, but one more script).
+
+### 2026-12-16 · Retries with urllib3's `Retry`
+
+- **Decision:** Mount urllib3's `Retry` on the requests session: 5 retries,
+  exponential backoff with jitter, on timeouts, connection errors, 429 and
+  5xx, honoring `Retry-After` (capped at 2 minutes). Other 4xx fail at once.
+- **Why:** It's the standard, well-tested tool that requests already ships
+  with. Jitter keeps retries from arriving in lockstep.
+- **Alternatives:** A hand-written retry loop (easier to log each attempt,
+  but more code to own); `tenacity` (one more dependency).
+
+### 2026-12-16 · Stop paginating at the API's `total`
+
+- **Decision:** Page with `offset` until it reaches the response's `total`,
+  stop early on an empty page, and fail if rows received ≠ `total`.
+- **Why:** Stopping on a short page costs an extra empty request whenever the
+  total is a multiple of 5,000. The count check catches missing rows.
+- **Alternatives:** Stop when a page has fewer than 5,000 rows (the design
+  doc's first plan).
+
+### 2026-12-16 · 1 s minimum gap between EIA requests
+
+- **Why:** EIA asks clients to throttle but publishes no limit
+  ([docs](https://www.eia.gov/opendata/documentation.php)). 1 s keeps the
+  ~1,150-page backfill near 20 minutes. It's a setting, so it can change.
+
+### 2026-12-16 · Mock HTTP in tests with `responses`
+
+- **Why:** Tests never hit the real API, and `responses` works with urllib3
+  retries, so the retry policy itself is tested.
+- **Alternatives:** `requests-mock` (similar); a hand-made fake session (no
+  dependency, more test code, and it would skip the real retry path).
