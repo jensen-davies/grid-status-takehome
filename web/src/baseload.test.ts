@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Baseload, type Boundaries, joinYear, topGrowing } from './baseload'
+import { type Baseload, type Boundaries, boxCenter, joinYear, topGrowing } from './baseload'
 
 const boundaries: Boundaries = {
   type: 'FeatureCollection',
   features: ['PJM', 'ERCO'].map((code) => ({
     type: 'Feature',
     properties: { code },
-    geometry: { type: 'Point', coordinates: [0, 0] },
+    geometry: { type: 'MultiPolygon', coordinates: [] },
   })),
 }
 
@@ -53,5 +53,19 @@ describe('topGrowing', () => {
 
   it('returns at most count rows', () => {
     expect(topGrowing(rows, 2017, 2)).toHaveLength(2)
+  })
+})
+
+describe('boxCenter', () => {
+  it('returns the middle of the bounding box across all polygons', () => {
+    const center = boxCenter({
+      type: 'MultiPolygon',
+      coordinates: [
+        [[[-100, 30], [-98, 30], [-98, 32], [-100, 30]]],
+        [[[-96, 34], [-94, 34], [-94, 36], [-96, 34]]],
+      ],
+    })
+
+    expect(center).toEqual({ longitude: -97, latitude: 33 })
   })
 })

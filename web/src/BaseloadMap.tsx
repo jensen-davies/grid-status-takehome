@@ -3,7 +3,13 @@ import { Layer, Map, type MapLayerMouseEvent, Popup, Source } from '@vis.gl/reac
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 import { useMemo, useState } from 'react'
 
-import { type Baseload, type Boundaries, joinYear, type RegionProperties } from './baseload'
+import {
+  type Baseload,
+  type Boundaries,
+  boxCenter,
+  joinYear,
+  type RegionProperties,
+} from './baseload'
 
 // Diverging scale: shrinking baseload is blue, growing is red, flat (100) is gray.
 const SHRINKING = '#257de0'
@@ -47,15 +53,27 @@ interface BaseloadMapProps {
   boundaries: Boundaries
   rows: Baseload[]
   year: number
-  /** A BA to outline, or null for none. */
+  /** BAs in the top-10 list, outlined thinly. */
+  topCodes: string[]
+  /** The BA hovered in the list: outlined in bold, with its tooltip shown. */
   highlightedCode: string | null
 }
 
-export function BaseloadMap({ boundaries, rows, year, highlightedCode }: BaseloadMapProps) {
+export function BaseloadMap({
+  boundaries,
+  rows,
+  year,
+  topCodes,
+  highlightedCode,
+}: BaseloadMapProps) {
   const regions = useMemo(() => joinYear(boundaries, rows, year), [boundaries, rows, year])
   const [hover, setHover] = useState<Hover | null>(null)
-  // Look the hovered BA up in this year's data, so the tooltip follows the slider.
-  const hovered = hover && regions.features.find((f) => f.properties.code === hover.code)
+  // Show the BA under the mouse, or else the one hovered in the list.
+  const tooltipCode = hover?.code ?? highlightedCode
+  // Look the BA up in this year's data, so the tooltip follows the slider.
+  const tooltipRegion = regions.features.find((f) => f.properties.code === tooltipCode)
+  // Anchor the tooltip at the mouse, or at the center of the list BA's shape.
+  const anchor = hover ?? (tooltipRegion && boxCenter(tooltipRegion.geometry))
 
   function handleMouseMove(event: MapLayerMouseEvent) {
     const feature = event.features?.[0]
@@ -87,20 +105,26 @@ export function BaseloadMap({ boundaries, rows, year, highlightedCode }: Baseloa
           paint={{ 'line-color': '#ffffff', 'line-width': 1 }}
         />
         <Layer
+          id="regions-top"
+          type="line"
+          filter={['in', ['get', 'code'], ['literal', topCodes]]}
+          paint={{ 'line-color': '#000000', 'line-width': 1 }}
+        />
+        <Layer
           id="regions-highlight"
           type="line"
           filter={['==', ['get', 'code'], highlightedCode ?? '']}
           paint={{ 'line-color': '#000000', 'line-width': 2.5 }}
         />
       </Source>
-      {hover && hovered && (
+      {anchor && tooltipRegion && (
         <Popup
-          longitude={hover.longitude}
-          latitude={hover.latitude}
+          longitude={anchor.longitude}
+          latitude={anchor.latitude}
           closeButton={false}
           offset={12}
         >
-          <RegionTooltip region={hovered.properties} year={year} />
+          <RegionTooltip region={tooltipRegion.properties} year={year} />
         </Popup>
       )}
     </Map>
