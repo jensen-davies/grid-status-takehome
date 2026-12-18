@@ -31,18 +31,18 @@ Get a free EIA API key at <https://www.eia.gov/opendata/register.php>.
 ## Loading data
 
 ```sh
-uv run --env-file .env ingest                   # full backfill from 2019-01, ~15 min
-uv run --env-file .env ingest --start 2023-01   # quick start, a few minutes
+uv run --env-file .env ingest                   # full backfill from 2019-01, a few minutes
+uv run --env-file .env ingest --start 2023-01   # quick start, about a minute
 uv run --env-file .env ingest --start 2019-03 --end 2019-03   # one month
 ```
 
-The job loads one month at a time. A month that still fails after retries is
+The job fetches months from EIA in parallel and stores them in order. A month that still fails after retries is
 logged and skipped, as is a month that returns no rows, and the job exits
 nonzero listing the failed months, so
 they can be rerun alone. Reruns are safe: both tables are ReplacingMergeTree,
 so read them with `FINAL`.
 
-Optional settings: `EIA_MIN_REQUEST_GAP_S` (default 1.0), `CLICKHOUSE_HOST`
+Optional settings: `EIA_MIN_REQUEST_GAP_S` (default 0.2), `CLICKHOUSE_HOST`
 (default localhost), `CLICKHOUSE_PORT` (default 8123).
 
 ## Running the API

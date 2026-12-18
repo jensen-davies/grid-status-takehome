@@ -6,6 +6,7 @@ Usage: uv run --env-file .env ingest [--start YYYY-MM] [--end YYYY-MM]
 import argparse
 import logging
 from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 
@@ -32,6 +33,9 @@ DEMAND_PARAMS = {
 }
 # The API's hourly region-data starts at 2019-01-01T00, per its metadata.
 FIRST_MONTH = date(2019, 1, 1)
+# Months are independent, so a few can download at once. The client's request
+# gap still caps the total rate.
+FETCH_WORKERS = 4
 
 type Fetch = Callable[[date], list[Row]]
 type Store = Callable[[pd.DataFrame, pd.DataFrame], None]
@@ -67,32 +71,43 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def ingest_months(months: Iterator[date], fetch: Fetch, store: Store) -> list[date]:
+def ingest_months(
+    months: Iterator[date], fetch: Fetch, store: Store, workers: int = FETCH_WORKERS
+) -> list[date]:
     """Loads each month and returns the months that failed.
 
-    A month that fails, or returns no rows, is logged and skipped, so one bad
-    month doesn't stop a long backfill. Loads are idempotent, so a failed month
-    can be rerun alone.
+    Months are fetched on `workers` threads, then cleaned and stored one at a
+    time, in order, on this thread. A month that fails, or returns no rows, is
+    logged and skipped, so one bad month doesn't stop a long backfill. Loads
+    are idempotent, so a failed month can be rerun alone.
     """
     failed = []
-    for month in months:
-        try:
-            rows = fetch(month)
-            if not rows:
-                logger.error("month=%s status=failed reason=no_rows", f"{month:%Y-%m}")
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        fetches = [(month, pool.submit(fetch, month)) for month in months]
+        for month, fetched in fetches:
+            try:
+                rows = fetched.result()
+                if not rows:
+                    logger.error(
+                        "month=%s status=failed reason=no_rows", f"{month:%Y-%m}"
+                    )
+                    failed.append(month)
+                    continue
+                demand, dropped = clean_demand(rows)
+                store(regions_from_rows(rows), demand)
+            except (EiaApiError, ClickHouseError):
+                logger.exception("month=%s status=failed", f"{month:%Y-%m}")
                 failed.append(month)
                 continue
-            demand, dropped = clean_demand(rows)
-            store(regions_from_rows(rows), demand)
-        except (EiaApiError, ClickHouseError):
-            logger.exception("month=%s status=failed", f"{month:%Y-%m}")
-            failed.append(month)
-            continue
-        for region, count in sorted(dropped.items()):
-            logger.info(
-                "month=%s region=%s dropped=%s", f"{month:%Y-%m}", region, count
-            )
-        logger.info("month=%s rows=%s status=loaded", f"{month:%Y-%m}", len(demand))
+            for region, count in sorted(dropped.items()):
+                logger.info(
+                    "month=%s region=%s dropped=%s", f"{month:%Y-%m}", region, count
+                )
+            logger.info("month=%s rows=%s status=loaded", f"{month:%Y-%m}", len(demand))
+    finally:
+        # If an unexpected error ends the loop early, drop the queued fetches.
+        pool.shutdown(cancel_futures=True)
     return failed
 
 

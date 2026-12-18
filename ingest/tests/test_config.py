@@ -12,7 +12,7 @@ REQUIRED = {
 def test_from_env_applies_defaults() -> None:
     settings = Settings.from_env(REQUIRED)
 
-    assert settings.eia_min_request_gap_s == 1.0
+    assert settings.eia_min_request_gap_s == 0.2
     assert settings.clickhouse_host == "localhost"
     assert settings.clickhouse_port == 8123
 
