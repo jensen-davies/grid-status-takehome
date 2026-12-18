@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import boundariesUrl from '../../data/boundaries/us-bas.geojson?url'
 import type { Baseload, Boundaries } from './baseload'
 import { BaseloadMap, Legend } from './BaseloadMap'
+import { TopGrowing } from './TopGrowing'
 
 interface MapData {
   rows: Baseload[]
@@ -67,9 +68,14 @@ export default function App() {
       {data && data.years.length === 0 && <Text>No baseload data yet. Run the ingest job.</Text>}
       {data && data.years.length > 0 && (
         <>
-          <Box flex={1}>
-            <BaseloadMap boundaries={data.boundaries} rows={data.rows} year={year} />
-          </Box>
+          <Group flex={1} align="stretch" wrap="nowrap">
+            <Box flex={1}>
+              <BaseloadMap boundaries={data.boundaries} rows={data.rows} year={year} />
+            </Box>
+            <Box w={320}>
+              <TopGrowing rows={data.rows} year={year} />
+            </Box>
+          </Group>
           <Group justify="space-between" align="center">
             <Slider
               flex={1}
