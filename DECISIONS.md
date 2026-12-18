@@ -320,3 +320,14 @@ Format: date, decision, why, alternatives.
   it is the newest data and already covers most of the year.
 - **Alternatives:** Hide the current year (every year shown is full, but the
   newest data is gone).
+
+### 2026-12-18 · List the 10 fastest-growing BAs beside the map
+
+- **Decision:** A table next to the map ranks the selected year's BAs by
+  index (growth since the base year), with name, index and baseload MW.
+- **Why:** The map shows where growth is; the list makes the leaders easy to
+  read. Ranking by the index the map colors by keeps the two consistent, and
+  it reuses the data already fetched.
+- **Alternatives:** Rank by change from the year before (shows this year's
+  jumps, but needs a new calculation and disagrees with the map colors).
+  A small BA can rank high on a modest MW change; the MW column shows it.
