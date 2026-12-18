@@ -331,3 +331,18 @@ Format: date, decision, why, alternatives.
 - **Alternatives:** Rank by change from the year before (shows this year's
   jumps, but needs a new calculation and disagrees with the map colors).
   A small BA can rank high on a modest MW change; the MW column shows it.
+
+### 2026-12-18 · Fetch months in parallel, with a 0.2 s request gap
+
+- **Decision:** Fetch 4 months at a time on a thread pool, then clean and
+  store them one at a time, in month order, on the main thread. Lower the
+  default gap between EIA requests from 1 s to 0.2 s, enforced across threads
+  by a lock in the client.
+- **Why:** The backfill took ~20 minutes, mostly waiting on the network.
+  Months are independent, so fetching several at once hides that wait. The
+  gap stays a global cap on what we send EIA (at most 5 requests a second),
+  and retries still handle any 429s. Storing on one thread keeps the
+  ClickHouse client to one query at a time, as it requires.
+- **Alternatives:** One client per thread (no lock, but the gap becomes per
+  thread, so the total rate grows with the thread count); only lowering the
+  gap (one line, but each request still waits on the last).

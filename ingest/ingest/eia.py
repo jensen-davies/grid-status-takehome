@@ -4,6 +4,7 @@ API docs: https://www.eia.gov/opendata/documentation.php
 """
 
 import logging
+import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
 from types import TracebackType
@@ -52,14 +53,15 @@ class EiaClient:
     """Fetches rows from an EIA API v2 data route.
 
     Retries timeouts, connection errors, 429 and 5xx with exponential backoff
-    and jitter. Spaces requests at least `min_request_gap_s` apart.
+    and jitter. Spaces requests at least `min_request_gap_s` apart, across
+    all threads that share the client.
     """
 
     def __init__(
         self,
         api_key: str,
         *,
-        min_request_gap_s: float = 1.0,
+        min_request_gap_s: float = 0.2,
         timeout_s: float = 60.0,
         max_retries: int = 5,
         backoff_factor_s: float = 1.0,
@@ -72,6 +74,7 @@ class EiaClient:
         self._timeout_s = timeout_s
         self._base_url = base_url.rstrip("/")
         self._last_request_at: float | None = None
+        self._gap_lock = threading.Lock()
 
         retry = Retry(
             total=max_retries,
@@ -152,11 +155,14 @@ class EiaClient:
         return _parse_page(body, route)
 
     def _wait_for_gap(self) -> None:
-        if self._last_request_at is not None:
-            elapsed = time.monotonic() - self._last_request_at
-            if elapsed < self._min_request_gap_s:
-                time.sleep(self._min_request_gap_s - elapsed)
-        self._last_request_at = time.monotonic()
+        # Holding the lock while sleeping makes other threads queue behind it,
+        # so requests start at least the gap apart.
+        with self._gap_lock:
+            if self._last_request_at is not None:
+                elapsed = time.monotonic() - self._last_request_at
+                if elapsed < self._min_request_gap_s:
+                    time.sleep(self._min_request_gap_s - elapsed)
+            self._last_request_at = time.monotonic()
 
     def _redact(self, text: str) -> str:
         return text.replace(self._api_key, REDACTED)

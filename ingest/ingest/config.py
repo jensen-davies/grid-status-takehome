@@ -28,7 +28,7 @@ class Settings:
         try:
             return cls(
                 eia_api_key=env["EIA_API_KEY"],
-                eia_min_request_gap_s=float(env.get("EIA_MIN_REQUEST_GAP_S", "1.0")),
+                eia_min_request_gap_s=float(env.get("EIA_MIN_REQUEST_GAP_S", "0.2")),
                 clickhouse_host=env.get("CLICKHOUSE_HOST", "localhost"),
                 clickhouse_port=int(env.get("CLICKHOUSE_PORT", "8123")),
                 clickhouse_user=env["CLICKHOUSE_USER"],

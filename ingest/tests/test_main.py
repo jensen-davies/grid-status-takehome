@@ -1,3 +1,4 @@
+import threading
 from datetime import date
 
 import pandas as pd
@@ -74,3 +75,35 @@ def test_ingest_months_fails_a_month_with_no_rows() -> None:
 
     assert failed == [date(2018, 12, 1)]
     assert stored == []
+
+
+def test_ingest_months_stores_in_order_when_fetches_finish_out_of_order() -> None:
+    february_fetched = threading.Event()
+
+    def fetch(month: date) -> list[Row]:
+        if month == date(2024, 1, 1):
+            # January's fetch finishes after February's.
+            assert february_fetched.wait(timeout=5)
+        else:
+            february_fetched.set()
+        period = f"{month:%Y-%m}-01T05"
+        return [
+            {
+                "period": period,
+                "respondent": "PJM",
+                "respondent-name": "PJM",
+                "value": 1,
+            }
+        ]
+
+    stored: list[pd.DataFrame] = []
+
+    def store(regions: pd.DataFrame, demand: pd.DataFrame) -> None:
+        stored.append(demand)
+
+    failed = ingest_months(
+        months(date(2024, 1, 1), date(2024, 2, 1)), fetch, store, workers=2
+    )
+
+    assert failed == []
+    assert [df["period_utc"].iloc[0].month for df in stored] == [1, 2]
