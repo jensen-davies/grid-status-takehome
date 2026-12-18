@@ -29,7 +29,8 @@ EIA API v2 ──> ingest job (Python) ──> ClickHouse ──> FastAPI ──
                              Electricity Maps geometries (static) ──┘
 ```
 
-All three services run locally with `docker compose` (ClickHouse, API, web).
+Docker Compose runs ClickHouse. The ingest job, API and web app run locally
+with uv and npm (see the README). Containerizing them is a next step.
 
 ## 3. Decisions
 
@@ -46,7 +47,7 @@ Each decision has a one-line why and the trade-off we accept.
 | Serving | FastAPI JSON API between React and ClickHouse | Keeps credentials server-side, controls which queries run, one place for caching, logging, errors | One more service than querying from the browser |
 | Frontend | React + Vite + TypeScript SPA | Matches the role's stack; fast dev server | Map library still open (see §8) |
 | Boundaries | Electricity Maps contrib `geo/world.geojson`, U.S. zones | Zones are keyed to EIA codes (`US-MIDA-PJM` → `PJM`), so no ID crosswalk | AGPL-3.0, so our repo is AGPL too (see §7); not every EIA-930 BA has a shape |
-| Hosting | Local-first with docker compose; Render deploy is a stretch goal | Reviewer can run it with one command; no cloud cost or secrets | No live URL unless we reach the stretch goal |
+| Hosting | Local-first: ClickHouse in docker compose, the rest via uv and npm; Render deploy is a stretch goal | No cloud cost or secrets beyond an EIA API key | A few setup steps instead of one command; no live URL |
 | Scope | BAs first; schema has a `level` column for subregions | Ship the core map in 1-2 days | Phase 2 work (PJM subregions) may not happen |
 | Workflow | All changes via PRs, pulled into a local VS Code clone | Reviewable history, like a real team | Slower than committing to main |
 
