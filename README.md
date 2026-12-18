@@ -10,27 +10,30 @@ Built as a takehome exercise.
 
 ## Run it
 
-Requires [uv](https://docs.astral.sh/uv/), Docker and Node.js 22.12+, plus a
-free [EIA API key](https://www.eia.gov/opendata/register.php).
+Requires Docker and a free
+[EIA API key](https://www.eia.gov/opendata/register.php).
 
 ```sh
-uv sync                                        # 1. install Python packages
-cp .env.example .env                           # 2. set EIA_API_KEY and a ClickHouse password
-docker compose up -d                           # 3. start ClickHouse (creates the schema)
-uv run --env-file .env ingest --start 2023-01  # 4. load data, about a minute
-uv run --env-file .env uvicorn app.main:app    # 5. start the API on :8000
+cp .env.example .env                           # 1. set EIA_API_KEY and a ClickHouse password
+docker compose up -d --build                   # 2. start ClickHouse, the API and the web app
+docker compose run --rm ingest --start 2023-01 # 3. load data, about a minute
 ```
 
-In a second terminal:
+Open <http://localhost:8080>. Drop `--start 2023-01` in step 3 for the full
+backfill from 2019 (a few minutes). The current year is partial.
+
+## Develop
+
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 22.12+. Start only
+ClickHouse, then run the rest on your machine:
 
 ```sh
-cd web
-npm install
-npm run dev     # 6. open http://localhost:5173
+uv sync
+docker compose up -d clickhouse
+uv run --env-file .env ingest --start 2023-01
+uv run --env-file .env uvicorn app.main:app    # API on :8000
+cd web && npm install && npm run dev           # http://localhost:5173
 ```
-
-Drop `--start 2023-01` in step 4 for the full backfill from 2019 (a few
-minutes). The current year is partial.
 
 ## Tests and lint
 
@@ -51,7 +54,8 @@ cd web && npm test
   `{code, name, year, baseload_mw, index, hours}`. `baseload_mw` is the p10
   of hourly demand (`BASELOAD_PERCENTILE`); `index` is 100 in the BA's first
   full year. Docs at <http://localhost:8000/docs>.
-- **Web**: the Vite dev server forwards `/api` to port 8000.
+- **Web**: `/api` is forwarded to the API, by nginx in Docker and by the
+  Vite dev server locally.
 - Optional settings: `EIA_MIN_REQUEST_GAP_S` (0.2), `CLICKHOUSE_HOST`
   (localhost), `CLICKHOUSE_PORT` (8123).
 

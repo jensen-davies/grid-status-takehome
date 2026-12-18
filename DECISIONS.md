@@ -346,3 +346,17 @@ Format: date, decision, why, alternatives.
 - **Alternatives:** One client per thread (no lock, but the gap becomes per
   thread, so the total rate grows with the thread count); only lowering the
   gap (one line, but each request still waits on the last).
+
+### 2026-12-18 · Run every service in docker compose
+
+- **Decision:** One Python image (root `Dockerfile`, built from the uv
+  workspace) runs the API and the ingest job. The web app is built to static
+  files and served by nginx, which forwards `/api` to the API. Ingest is a
+  one-off service behind a compose profile, run with `docker compose run`.
+- **Why:** The reviewer needs only Docker and an EIA key. A static build on
+  nginx is how the SPA would be deployed. Ingest is a batch job that takes
+  arguments and can fail, so it should not start on every `up`.
+- **Alternatives:** Only ClickHouse in Docker (fewer files, but uv and Node
+  must be installed); the Vite dev server in a container (fewer lines, but
+  ships a dev server); one image per Python service (duplicates the
+  workspace setup).

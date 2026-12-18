@@ -19,5 +19,42 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+
+  # One-off batch job, not started by `up`:
+  # docker compose run --rm ingest --start 2023-01
+  ingest:
+    build: .
+    entrypoint: ["ingest"]
+    profiles: ["ingest"]
+    environment:
+      EIA_API_KEY: ${EIA_API_KEY:?set in .env}
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
 volumes:
   clickhouse-data:
