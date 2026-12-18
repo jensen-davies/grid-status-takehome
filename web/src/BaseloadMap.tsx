@@ -47,9 +47,11 @@ interface BaseloadMapProps {
   boundaries: Boundaries
   rows: Baseload[]
   year: number
+  /** A BA to outline, or null for none. */
+  highlightedCode: string | null
 }
 
-export function BaseloadMap({ boundaries, rows, year }: BaseloadMapProps) {
+export function BaseloadMap({ boundaries, rows, year, highlightedCode }: BaseloadMapProps) {
   const regions = useMemo(() => joinYear(boundaries, rows, year), [boundaries, rows, year])
   const [hover, setHover] = useState<Hover | null>(null)
   // Look the hovered BA up in this year's data, so the tooltip follows the slider.
@@ -83,6 +85,12 @@ export function BaseloadMap({ boundaries, rows, year }: BaseloadMapProps) {
           id="regions-border"
           type="line"
           paint={{ 'line-color': '#ffffff', 'line-width': 1 }}
+        />
+        <Layer
+          id="regions-highlight"
+          type="line"
+          filter={['==', ['get', 'code'], highlightedCode ?? '']}
+          paint={{ 'line-color': '#000000', 'line-width': 2.5 }}
         />
       </Source>
       {hover && hovered && (
