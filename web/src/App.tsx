@@ -27,6 +27,8 @@ export default function App() {
   const [data, setData] = useState<MapData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [year, setYear] = useState(0)
+  // The BA whose row the mouse is over in the top-10 list, outlined on the map.
+  const [highlightedCode, setHighlightedCode] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -70,10 +72,15 @@ export default function App() {
         <>
           <Group flex={1} align="stretch" wrap="nowrap">
             <Box flex={1}>
-              <BaseloadMap boundaries={data.boundaries} rows={data.rows} year={year} />
+              <BaseloadMap
+                boundaries={data.boundaries}
+                rows={data.rows}
+                year={year}
+                highlightedCode={highlightedCode}
+              />
             </Box>
             <Box w={320}>
-              <TopGrowing rows={data.rows} year={year} />
+              <TopGrowing rows={data.rows} year={year} onHover={setHighlightedCode} />
             </Box>
           </Group>
           <Group justify="space-between" align="center">
