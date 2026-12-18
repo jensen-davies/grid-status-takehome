@@ -4,78 +4,56 @@ A map of U.S. balancing authorities showing how their baseload (the floor of
 hourly demand) has grown since 2019, as a proxy for data-center load growth.
 Built as a takehome exercise.
 
-## Status
-
-The ingest job (EIA API v2 → ClickHouse), the API and the map work.
-See the [design doc](docs/design.md) for scope, architecture, decisions and
-open questions.
-
+- [docs/design.md](docs/design.md): scope, architecture and open questions
 - [DECISIONS.md](DECISIONS.md): log of major decisions, with alternatives
 - [AI_USAGE.md](AI_USAGE.md): how AI tools were used
-- [CLAUDE.md](CLAUDE.md): working rules for AI tools in this repo
 
-## Development
+## Run it
 
-Requires [uv](https://docs.astral.sh/uv/) and Docker.
-
-```sh
-uv sync                    # install Python packages and dev tools
-cp .env.example .env       # then set EIA_API_KEY and a ClickHouse password
-docker compose up -d       # start ClickHouse on localhost:8123
-uv run ruff check .        # lint
-uv run pytest              # tests
-```
-
-Get a free EIA API key at <https://www.eia.gov/opendata/register.php>.
-
-## Loading data
+Requires [uv](https://docs.astral.sh/uv/), Docker and Node.js 22.12+, plus a
+free [EIA API key](https://www.eia.gov/opendata/register.php).
 
 ```sh
-uv run --env-file .env ingest                   # full backfill from 2019-01, a few minutes
-uv run --env-file .env ingest --start 2023-01   # quick start, about a minute
-uv run --env-file .env ingest --start 2019-03 --end 2019-03   # one month
+uv sync                                        # 1. install Python packages
+cp .env.example .env                           # 2. set EIA_API_KEY and a ClickHouse password
+docker compose up -d                           # 3. start ClickHouse (creates the schema)
+uv run --env-file .env ingest --start 2023-01  # 4. load data, about a minute
+uv run --env-file .env uvicorn app.main:app    # 5. start the API on :8000
 ```
 
-The job fetches months from EIA in parallel and stores them in order. A month that still fails after retries is
-logged and skipped, as is a month that returns no rows, and the job exits
-nonzero listing the failed months, so
-they can be rerun alone. Reruns are safe: both tables are ReplacingMergeTree,
-so read them with `FINAL`.
-
-Optional settings: `EIA_MIN_REQUEST_GAP_S` (default 0.2), `CLICKHOUSE_HOST`
-(default localhost), `CLICKHOUSE_PORT` (default 8123).
-
-## Running the API
-
-```sh
-uv run --env-file .env uvicorn app.main:app   # http://localhost:8000/docs
-```
-
-`GET /baseload` returns every balancing authority for every year:
-
-```json
-[{"code": "PJM", "name": "PJM Interconnection", "year": 2017,
-  "baseload_mw": 84000.0, "index": 105.0, "hours": 8760}]
-```
-
-`baseload_mw` is the p10 of that year's hourly demand. `index` is 100 in the
-BA's first full year (at least 90% of hours reported) and `null` before it.
-`hours` is how many hours were reported. Set the percentile with
-`BASELOAD_PERCENTILE` (default 0.10).
-
-## Running the map
-
-With the API running, in another terminal:
+In a second terminal:
 
 ```sh
 cd web
 npm install
-npm run dev     # http://localhost:5173
-npm test        # Vitest
+npm run dev     # 6. open http://localhost:5173
 ```
 
-The dev server forwards `/api` to the API on port 8000, so the API needs no
-CORS setup.
+Drop `--start 2023-01` in step 4 for the full backfill from 2019 (a few
+minutes). The current year is partial.
+
+## Tests and lint
+
+```sh
+uv run pytest
+uv run ruff check .
+cd web && npm test
+```
+
+## Notes
+
+- **Ingest** loads data month by month and is safe to rerun. Months that
+  fail after retries, or return no rows, are listed and the job exits
+  nonzero; rerun them with `--start YYYY-MM --end YYYY-MM`.
+- **Schema** in `db/schema/` is applied only when the ClickHouse volume is
+  new. To reset: `docker compose down -v`.
+- **API**: `GET /baseload` returns every BA and year as
+  `{code, name, year, baseload_mw, index, hours}`. `baseload_mw` is the p10
+  of hourly demand (`BASELOAD_PERCENTILE`); `index` is 100 in the BA's first
+  full year. Docs at <http://localhost:8000/docs>.
+- **Web**: the Vite dev server forwards `/api` to port 8000.
+- Optional settings: `EIA_MIN_REQUEST_GAP_S` (0.2), `CLICKHOUSE_HOST`
+  (localhost), `CLICKHOUSE_PORT` (8123).
 
 ## Data sources and attribution
 
