@@ -45,14 +45,20 @@ describe('topGrowing', () => {
     { ...pjm2016, code: 'CISO', year: 2016, index: 200 },
   ]
 
-  it("ranks the year's indexed BAs by index, highest first", () => {
+  it("ranks the year's growing BAs by index, highest first", () => {
     const codes = topGrowing(rows, 2017, 10).map((row) => row.code)
 
-    expect(codes).toEqual(['ERCO', 'PJM', 'MISO'])
+    expect(codes).toEqual(['ERCO', 'PJM'])
+  })
+
+  it('returns nothing in the base year, where every index is 100', () => {
+    const baseYear = rows.map((row) => ({ ...row, year: 2019, index: 100 }))
+
+    expect(topGrowing(baseYear, 2019, 10)).toEqual([])
   })
 
   it('returns at most count rows', () => {
-    expect(topGrowing(rows, 2017, 2)).toHaveLength(2)
+    expect(topGrowing(rows, 2017, 1)).toHaveLength(1)
   })
 })
 

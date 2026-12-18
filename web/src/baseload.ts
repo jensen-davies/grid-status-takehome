@@ -37,10 +37,13 @@ export function joinYear(
 /** A row whose BA has an index that year. */
 export type IndexedBaseload = Baseload & { index: number }
 
-/** The year's BAs with an index, highest index first, at most `count` of them. */
+/**
+ * The year's BAs that grew since their base year (index above 100), highest index first,
+ * at most `count` of them. Empty in the base year, where every index is 100.
+ */
 export function topGrowing(rows: Baseload[], year: number, count: number): IndexedBaseload[] {
   return rows
-    .filter((row): row is IndexedBaseload => row.year === year && row.index !== null)
+    .filter((row): row is IndexedBaseload => row.year === year && row.index !== null && row.index > 100)
     .sort((a, b) => b.index - a.index)
     .slice(0, count)
 }
