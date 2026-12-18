@@ -360,3 +360,17 @@ Format: date, decision, why, alternatives.
   must be installed); the Vite dev server in a container (fewer lines, but
   ships a dev server); one image per Python service (duplicates the
   workspace setup).
+
+### 2026-12-18 · Check every PR with GitHub Actions
+
+- **Decision:** One workflow runs on each PR and each push to `main`, in two
+  parallel jobs. Python: Ruff lint, Ruff format check, pytest. Web: oxlint,
+  Vitest, and the production build (which type checks with `tsc`). Actions
+  are pinned by major version tag (`@v7`).
+- **Why:** The same checks I run locally now run on every change, so a PR
+  can't merge with failing tests or unformatted code. Version tags are
+  readable and pick up fixes from official GitHub and Astral actions.
+- **Alternatives:** Pin actions by commit SHA (safe from a moved or hijacked
+  tag, but harder to read and needs Dependabot to stay current); one job
+  running both stacks in sequence (fewer lines, but slower and one failure
+  hides the other).
