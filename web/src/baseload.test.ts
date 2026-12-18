@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Baseload, type Boundaries, joinYear } from './baseload'
+import { type Baseload, type Boundaries, joinYear, topGrowing } from './baseload'
 
 const boundaries: Boundaries = {
   type: 'FeatureCollection',
@@ -33,5 +33,25 @@ describe('joinYear', () => {
     const joined = joinYear(boundaries, [pjm2016], 2016)
 
     expect(joined.features[1].properties).toEqual({ code: 'ERCO' })
+  })
+})
+
+describe('topGrowing', () => {
+  const rows: Baseload[] = [
+    { ...pjm2016, code: 'PJM', year: 2017, index: 102 },
+    { ...pjm2016, code: 'ERCO', year: 2017, index: 115 },
+    { ...pjm2016, code: 'MISO', year: 2017, index: 98 },
+    { ...pjm2016, code: 'SWPP', year: 2017, index: null },
+    { ...pjm2016, code: 'CISO', year: 2016, index: 200 },
+  ]
+
+  it("ranks the year's indexed BAs by index, highest first", () => {
+    const codes = topGrowing(rows, 2017, 10).map((row) => row.code)
+
+    expect(codes).toEqual(['ERCO', 'PJM', 'MISO'])
+  })
+
+  it('returns at most count rows', () => {
+    expect(topGrowing(rows, 2017, 2)).toHaveLength(2)
   })
 })
