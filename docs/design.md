@@ -205,6 +205,7 @@ Subregion shapes need another source (not in Electricity Maps).
 | Python packaging | uv | Fast, lockfile, in their stack; already familiar | pip + requirements.txt has no lock by default |
 | Python lint/format | Ruff | One fast tool for both; in their stack | Flake8 + Black + isort: three tools for the same job |
 | Python tests | pytest | Standard; fixtures make recorded EIA responses easy | `unittest` is built in but more boilerplate |
+| CI | GitHub Actions: Ruff, pytest, oxlint, Vitest, build on each PR and push to `main` | Every PR is checked, not just reviewed; in their stack | Actions pinned by version tag, not commit SHA |
 
 **Proposed, not decided.** Once decided, each moves to the table above and
 DECISIONS.md.
@@ -217,5 +218,4 @@ DECISIONS.md.
 | UI kit | Mantine (slider, layout) | In their stack; ready-made slider | Plain CSS is less to learn but more to build |
 | Data fetching | TanStack Query | In their stack; caching per year for free | `fetch` + `useEffect` is fewer deps but handles caching and errors by hand |
 | TS quality | ESLint, Prettier, `tsc`, Vitest | Standard Vite setup, in their stack | React Testing Library only if a component has real logic |
-| CI | GitHub Actions: lint, type check, tests on each PR | Shows the PRs are checked, not just reviewed | A few minutes of setup |
 | Skipped for scope | React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Natural next steps if the project grows |
