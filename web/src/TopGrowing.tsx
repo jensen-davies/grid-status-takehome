@@ -1,20 +1,18 @@
 import { Table, Text } from '@mantine/core'
 
-import { type Baseload, topGrowing } from './baseload'
-
-const COUNT = 10
+import type { IndexedBaseload } from './baseload'
 
 const mwFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
 interface TopGrowingProps {
-  rows: Baseload[]
+  /** The year's top BAs, already ranked. */
+  top: IndexedBaseload[]
   year: number
   /** Called with a BA's code when the mouse enters its row, and null when it leaves. */
   onHover: (code: string | null) => void
 }
 
-export function TopGrowing({ rows, year, onHover }: TopGrowingProps) {
-  const top = topGrowing(rows, year, COUNT)
+export function TopGrowing({ top, year, onHover }: TopGrowingProps) {
   return (
     <div>
       <Text fw={600} size="sm" mb="xs">

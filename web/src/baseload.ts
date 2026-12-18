@@ -1,4 +1,4 @@
-import type { FeatureCollection, Geometry } from 'geojson'
+import type { FeatureCollection, MultiPolygon } from 'geojson'
 
 /** One row of the API's GET /baseload response. */
 export interface Baseload {
@@ -11,7 +11,7 @@ export interface Baseload {
 }
 
 /** BA shapes from data/boundaries/us-bas.geojson, keyed by EIA code. */
-export type Boundaries = FeatureCollection<Geometry, { code: string }>
+export type Boundaries = FeatureCollection<MultiPolygon, { code: string }>
 
 /** Map shape properties: the code, plus that year's row if the BA has one. */
 export type RegionProperties = { code: string } & Partial<Baseload>
@@ -21,7 +21,7 @@ export function joinYear(
   boundaries: Boundaries,
   rows: Baseload[],
   year: number,
-): FeatureCollection<Geometry, RegionProperties> {
+): FeatureCollection<MultiPolygon, RegionProperties> {
   const rowsByCode = new Map(
     rows.filter((row) => row.year === year).map((row) => [row.code, row]),
   )
@@ -43,4 +43,15 @@ export function topGrowing(rows: Baseload[], year: number, count: number): Index
     .filter((row): row is IndexedBaseload => row.year === year && row.index !== null)
     .sort((a, b) => b.index - a.index)
     .slice(0, count)
+}
+
+/** The center of a shape's bounding box: a point to anchor a tooltip on. */
+export function boxCenter(geometry: MultiPolygon): { longitude: number; latitude: number } {
+  const points = geometry.coordinates.flat(2)
+  const longitudes = points.map(([longitude]) => longitude)
+  const latitudes = points.map(([, latitude]) => latitude)
+  return {
+    longitude: (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
+    latitude: (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
+  }
 }

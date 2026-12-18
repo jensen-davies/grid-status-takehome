@@ -2,7 +2,7 @@ import { Alert, Box, Group, Loader, Slider, Stack, Text, Title } from '@mantine/
 import { useEffect, useState } from 'react'
 
 import boundariesUrl from '../../data/boundaries/us-bas.geojson?url'
-import type { Baseload, Boundaries } from './baseload'
+import { type Baseload, type Boundaries, topGrowing } from './baseload'
 import { BaseloadMap, Legend } from './BaseloadMap'
 import { TopGrowing } from './TopGrowing'
 
@@ -20,6 +20,8 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>
 }
 
+const TOP_COUNT = 10
+
 // The current year's data runs only through today, so its p10 isn't a full year.
 const currentYear = new Date().getUTCFullYear()
 
@@ -29,6 +31,8 @@ export default function App() {
   const [year, setYear] = useState(0)
   // The BA whose row the mouse is over in the top-10 list, outlined on the map.
   const [highlightedCode, setHighlightedCode] = useState<string | null>(null)
+
+  const top = data ? topGrowing(data.rows, year, TOP_COUNT) : []
 
   useEffect(() => {
     const controller = new AbortController()
@@ -76,11 +80,12 @@ export default function App() {
                 boundaries={data.boundaries}
                 rows={data.rows}
                 year={year}
+                topCodes={top.map((row) => row.code)}
                 highlightedCode={highlightedCode}
               />
             </Box>
             <Box w={320}>
-              <TopGrowing rows={data.rows} year={year} onHover={setHighlightedCode} />
+              <TopGrowing top={top} year={year} onHover={setHighlightedCode} />
             </Box>
           </Group>
           <Group justify="space-between" align="center">
