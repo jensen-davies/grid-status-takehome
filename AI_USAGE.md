@@ -15,7 +15,7 @@ how, so reviewers know what to expect.
 
 ## How I kept quality up
 
-- Every change goes through a PR that I read and can explain line by line.
+- Every change goes through a PR that I read.
 - Claims about data and licenses are checked against the source (e.g. the
   Electricity Maps license file turned out to be AGPL, not ODbL as first
   assumed).
@@ -25,5 +25,5 @@ how, so reviewers know what to expect.
 ## What I'd note
 
 AI was fastest at research, boilerplate, and surfacing options. The value I
-added was choosing between those options, keeping scope small, and catching
-claims that didn't hold up.
+added was choosing between those options, keeping scope small, and verifying if
+claims held up.
