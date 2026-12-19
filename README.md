@@ -8,6 +8,20 @@ Built as a takehome exercise.
 - [DECISIONS.md](DECISIONS.md): log of major decisions, with alternatives
 - [AI_USAGE.md](AI_USAGE.md): how AI tools were used
 
+## What it shows
+
+Over the last 15 years, total US electricity consumption has stayed relatively
+constant ([source](https://www.eia.gov/todayinenergy/detail.php?id=65264)). We
+gain efficiency through innovation, and growth roughly cancels it out. Late
+2000s to 2020, the EIA's numbers have stayed pretty similar.
+
+This map shows where that's starting to change. We define a base load (10th
+percentile of hourly demand) to track the always-on load. It's a naive way to
+try and account for data centers and industry without normalizing for weather.
+
+A few catches, though: data only goes back to 2019 (EIA API didn't seem to go
+back further), and we didn't normalize for weather.
+
 ## Run it
 
 Requires Docker and a free
