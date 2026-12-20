@@ -15,7 +15,6 @@ understand the EIA-930 data source, and possible data quality issues with it
 
 A map of U.S. balancing authorities showing how their baseload (the floor of
 hourly demand) has grown since 2019, as a proxy for data-center load growth.
-Built as a takehome exercise.
 
 - [docs/design.md](docs/design.md): scope, architecture and open questions
 - [DECISIONS.md](DECISIONS.md): log of major decisions, with alternatives
