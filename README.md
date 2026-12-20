@@ -46,7 +46,7 @@ docker compose run --rm ingest --start 2023-01 # 3. load data, about a minute
 ```
 
 Open <http://localhost:8080>. Drop `--start 2023-01` in step 3 for the full
-backfill from 2019 (a few minutes). The current year is partial.
+backfill from 2019 (5-10 minutes). The current year is partial.
 
 ## Develop
 
