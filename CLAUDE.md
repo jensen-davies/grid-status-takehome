@@ -45,7 +45,7 @@ Planned: `web/` (React + Vite + TypeScript).
 
 - Python: uv workspace (root `pyproject.toml`, members `ingest` and `api`,
   one `uv.lock`), Ruff (lint and format), pytest.
-- Other tooling is still open; see design doc §11.
+- Frontend tooling: see design doc §10.
 
 ```sh
 uv sync                    # install both packages and dev tools
