@@ -1,5 +1,18 @@
 # grid-status-takehome
 
+## About The Process
+
+This project took me around 10 hours. I haven't used many of these tools in
+production, e.g. ClickHouse, FastAPI, or React. This was a good challenge to
+see what I can glean about these tools in a short period of time.
+
+Given more time, I'd understand the front end more. Admittedly, there's a lot
+TypeScript that I haven't dug into deeply. I'd also perform more EDA to better
+understand the EIA-930 data source, and possible data quality issues with it 
+(e.g. BAs that stop reporting mid year).
+
+## Description
+
 A map of U.S. balancing authorities showing how their baseload (the floor of
 hourly demand) has grown since 2019, as a proxy for data-center load growth.
 Built as a takehome exercise.
