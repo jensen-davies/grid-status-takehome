@@ -1,6 +1,6 @@
 # Design: U.S. baseload growth map
 
-Status: draft for review. No application code yet.
+Status: describes the project as built.
 
 ## 1. Goal
 
@@ -42,13 +42,13 @@ Each decision has a one-line why and the trade-off we accept.
 | Metric | Baseload = p10 of hourly demand per BA per year, set in config | p10 is the "floor" but less sensitive than p5 to outage or bad-data hours | p10 pulls in more weather-driven hours than p5 |
 | Index | First full year = 100 (2019 for most BAs), raw MW in tooltip | Makes BAs of very different sizes comparable on one color scale; a full year avoids a half-year base | Hides absolute size; a partial year is shown greyed out, not indexed |
 | Ingest | Our own EIA API v2 client in Python, not the `gridstatus` library or API | Shows the ETL work the role needs: pagination, retries, rate limits, idempotency | More code to write and test than calling a library |
-| Ingest libs | `requests` (or `httpx`), pandas, `clickhouse-connect` `insert_df` | pandas fits a ~6M row batch; `insert_df` loads a DataFrame in one call | pandas holds a page set in memory; fine at this size, not for 100x |
+| Ingest libs | `requests`, pandas, `clickhouse-connect` `insert_df` | pandas fits a ~5M row batch; `insert_df` loads a DataFrame in one call | pandas holds a page set in memory; fine at this size, not for 100x |
 | Storage | ClickHouse | Columnar OLAP store built for time series aggregates; in Grid Status's stack | Another service to run vs. Postgres; updates and deletes are awkward |
 | Serving | FastAPI JSON API between React and ClickHouse | Keeps credentials server-side, controls which queries run, one place for caching, logging, errors | One more service than querying from the browser |
-| Frontend | React + Vite + TypeScript SPA | Matches the role's stack; fast dev server | Map library still open (see §8) |
+| Frontend | React + Vite + TypeScript SPA; MapLibre GL via `@vis.gl/react-maplibre`, Mantine, plain `fetch` | Matches the role's stack; MapLibre needs no token | More libraries to learn than plain HTML and CSS (see §10) |
 | Boundaries | Electricity Maps contrib `geo/world.geojson`, U.S. zones | Zones are keyed to EIA codes (`US-MIDA-PJM` → `PJM`), so no ID crosswalk | AGPL-3.0, so our repo is AGPL too (see §7); not every EIA-930 BA has a shape |
-| Hosting | Local-first with docker compose; Render deploy is a stretch goal | Reviewer runs it with Docker and an EIA API key; no cloud cost | No live URL unless we reach the stretch goal |
-| Scope | BAs first; schema has a `level` column for subregions | Ship the core map in 1-2 days | Phase 2 work (PJM subregions) may not happen |
+| Hosting | Local-first with docker compose | Reviewer runs it with Docker and an EIA API key; no cloud cost | No live URL |
+| Scope | BAs only; schema has a `level` column for subregions | Ship the core map in 1-2 days | No subregions such as Dominion (`DOM`) |
 | Workflow | All changes via PRs, pulled into a local VS Code clone | Reviewable history, like a real team | Slower than committing to main |
 
 ## 4. Ingest job
@@ -63,8 +63,9 @@ with `frequency=hourly`, `data[]=value`, `facets[type][]=D`, sorted by
 - **Retries:** urllib3 `Retry` on the requests session: exponential backoff
   with jitter on timeouts, 429 and 5xx, honoring `Retry-After`. No retry on
   other 4xx (bad request or bad key fails fast).
-- **Rate limiting:** a fixed minimum gap between requests (1 s by default),
-  set in config.
+- **Rate limiting:** a fixed minimum gap between requests (0.2 s by
+  default), set in config and shared across threads. Up to 4 months are
+  fetched in parallel, then stored one at a time in month order.
 - **API key:** EIA only accepts it as a URL parameter, so it is redacted from
   errors and urllib3's retry logs.
 - **Chunking:** one request window per month, so a failure re-fetches one
@@ -111,7 +112,7 @@ ORDER BY (level, region_code, period_utc);
 - **Idempotency:** `ReplacingMergeTree` keeps the latest row per sort key
   (`level, region_code, period_utc`). Re-loading a month inserts duplicates
   that collapse on merge; queries use `FINAL` so they're correct before the
-  merge. Trade-off: `FINAL` costs some query speed; fine at 6M rows.
+  merge. Trade-off: `FINAL` costs some query speed; fine at 5M rows.
 - **Baseload query:** `quantileExact(0.10)(demand_mw)` grouped by region and
   year. Exact, not the default approximate `quantile`, so the number is
   defensible; ~8,760 rows per group makes exact cheap.
@@ -160,7 +161,7 @@ earlier notes that said ODbL were wrong. What that means for us:
 are mostly generation-only BAs with little or no demand (e.g. `AVRN`,
 `DEAA`, `GRID`, `GRIF`, `GWA`, `WWA`, `YAD`, `SEPA`), which don't matter for
 a demand map. Small BAs with demand but no shape (possibly `AEC`, `EEI`,
-`GLHB`, `NSB`, `OVEC`) are listed in a "not mapped" note on the map.
+`GLHB`, `NSB`, `OVEC`) are not shown on the map.
 `US-AK`, `US-HI` and `US-AK-SEAPA` have shapes but no EIA-930 data and would
 stretch the map, so the extract drops them (53 shapes remain).
 
@@ -177,26 +178,18 @@ stretch the map, so the extract drops them (53 shapes remain).
 4. **Bad data.** EIA-930 has spikes, zeros and stuck values. p10 ignores high
    spikes, but low outliers pull it down. We drop ≤ 0 values; we may also
    need a minimum valid-hours threshold per year (the `hours` field).
-5. **Map library.** See §11. Not decided.
+5. ~~**Map library.**~~ Decided: MapLibre GL. See §10 and DECISIONS.md.
 6. **EIA rate limits** aren't published as a number. We start conservative
    and make the request gap configurable.
 
-## 9. Phase 2 (if time allows)
-
-PJM subregions such as Dominion (`DOM`), from
-`electricity/rto/region-sub-ba-data`. `DOM` is a PJM subregion, not a BA.
-Load into the same `hourly_demand` table with `level = 'subregion'`.
-Subregion shapes need another source (not in Electricity Maps).
-
-## 10. Testing and observability
+## 9. Testing and observability
 
 - Unit tests (pytest) for the EIA client using recorded responses:
   pagination end, retry on 429/5xx, no retry on 400.
 - Unit test for baseload and index math on a small fixture.
 - Structured logs from ingest (rows per page, dropped rows per BA, retries).
-- Sentry is a stretch goal.
 
-## 11. Tooling
+## 10. Tooling
 
 **Decided** (see DECISIONS.md):
 
@@ -206,16 +199,9 @@ Subregion shapes need another source (not in Electricity Maps).
 | Python lint/format | Ruff | One fast tool for both; in their stack | Flake8 + Black + isort: three tools for the same job |
 | Python tests | pytest | Standard; fixtures make recorded EIA responses easy | `unittest` is built in but more boilerplate |
 | CI | GitHub Actions: Ruff, pytest, oxlint, Vitest, build on each PR and push to `main` | Every PR is checked, not just reviewed; in their stack | Actions pinned by version tag, not commit SHA |
-
-**Proposed, not decided.** Once decided, each moves to the table above and
-DECISIONS.md.
-
-| Area | Proposal | Why | Trade-off / alternative |
-|---|---|---|---|
-| Python type checking | Pyright | Fast, strict, in their stack | MyPy (slower, also in their stack); Bandit/SQLFluff skipped for scope |
-| HTTP client | `requests` | Same as their scrapers; simple | `httpx` adds async, which a sequential paginated job doesn't need |
-| Map | ECharts `map` series with our GeoJSON | In their stack; no token; handles ~60 shapes, tooltips, color scale | Mapbox GL (in their stack, basemap, but needs a token); MapLibre GL (Mapbox-compatible, no token, more setup) |
-| UI kit | Mantine (slider, layout) | In their stack; ready-made slider | Plain CSS is less to learn but more to build |
-| Data fetching | TanStack Query | In their stack; caching per year for free | `fetch` + `useEffect` is fewer deps but handles caching and errors by hand |
-| TS quality | ESLint, Prettier, `tsc`, Vitest | Standard Vite setup, in their stack | React Testing Library only if a component has real logic |
-| Skipped for scope | React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Natural next steps if the project grows |
+| HTTP client | `requests` | Same as their scrapers; simple | `httpx` adds async; a small thread pool is enough here |
+| Map | MapLibre GL via `@vis.gl/react-maplibre` | No token; Mapbox-compatible; map layers written as React components | Mapbox GL (needs a token); ECharts `map` series (less map-specific) |
+| UI kit | Mantine (slider, layout, table) | In their stack; accessible slider | Plain HTML and CSS: no dependency, more to build |
+| Data fetching | Plain `fetch` | The page makes one request, once | TanStack Query: caching and retries the page doesn't need |
+| TS quality | oxlint, `tsc` (in the build), Vitest | Fast lint; type errors fail the build; tests for the data logic | ESLint (slower); Prettier not added |
+| Skipped for scope | Pyright, React Router, Clerk, Redis, dbt, Alembic, Sentry, PostHog | One page, no auth, one ClickHouse aggregate | Natural next steps if the project grows |
